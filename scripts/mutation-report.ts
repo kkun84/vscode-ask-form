@@ -51,8 +51,15 @@ const text = (value: JsonObject, field: string): string | undefined => {
   return typeof found === "string" ? found : undefined
 }
 
-const optional = <Field extends string, Value>(field: Field, value: Value | undefined): { readonly [key in Field]?: Value } =>
-  value === undefined ? {} : ({ [field]: value } as { readonly [key in Field]: Value })
+const optional = <Field extends string, Value>(field: Field, value: Value | undefined): Partial<Readonly<Record<Field, Value>>> => {
+  const entry: Partial<Record<Field, Value>> = {}
+
+  if (value !== undefined) {
+    entry[field] = value
+  }
+
+  return entry
+}
 
 const startLine = (value: unknown): number | undefined => {
   const start = isObject(value) ? value["start"] : undefined
@@ -335,7 +342,7 @@ export const reviewSettingChanges = (
   changedFiles: ReadonlyArray<string>,
   testSetupFiles: ReadonlyArray<string> = []
 ): ReadonlyArray<string> => [
-  ...testSetupFiles.filter((file) => changedFiles.includes(file)).map((file) => settingWarning(file, true)),
+  ...testSetupFiles.flatMap((file) => (changedFiles.includes(file) ? [settingWarning(file, true)] : [])),
   ...changedFiles
     .filter((file) => (settings.has(file) || isJudge(file) || isTsconfig(file)) && !testSetupFiles.includes(file))
     .toSorted()
@@ -352,7 +359,12 @@ const dropped = (
   after: ReadonlyArray<string>,
   renames: ReadonlyMap<string, string>,
   exists: (file: string) => boolean
-) => before.map((file) => renames.get(file) ?? file).filter((file) => !after.includes(file) && exists(file))
+) =>
+  before.flatMap((original) => {
+    const file = renames.get(original) ?? original
+
+    return !after.includes(file) && exists(file) ? [file] : []
+  })
 
 export const reviewScope = (
   base: Scope,

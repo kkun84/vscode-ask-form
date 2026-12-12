@@ -50,9 +50,7 @@ export const touchedTests = (
   const tests = new Set(current.touchedTests)
   const changed = new Set(helpers)
 
-  const files = new Set(
-    deps.flatMap((graph) => [...graph].filter(([, list]) => list.some((dep) => changed.has(dep))).map(([file]) => file))
-  )
+  const files = new Set(deps.flatMap((graph) => [...graph].flatMap(([file, list]) => (list.some((dep) => changed.has(dep)) ? [file] : []))))
 
   return (test) => tests.has(test) || files.has(testFileOf(test))
 }
@@ -67,21 +65,20 @@ export const unselectedCandidates = (
   const reported = new Set(current.findings.filter((finding) => finding.kind === "detectionRegression").map((finding) => finding.key))
 
   return [...mutantsById(base).values()]
-    .filter((mutant) => {
+    .flatMap((mutant) => {
       const before = baseRows.get(mutant.id)
       const now = currentRows.get(mutant.id)
 
-      return (
-        mutant.status === "Killed" &&
+      return mutant.status === "Killed" &&
         mutant.killedBy.some((test) => touched(test)) &&
         before !== undefined &&
         now !== undefined &&
         before.scopeHash === now.scopeHash &&
         !reported.has(mutant.id) &&
         !(detected.has(now.status) && now.matrix)
-      )
+        ? [mutant.id]
+        : []
     })
-    .map((mutant) => mutant.id)
     .toSorted()
 }
 
@@ -140,7 +137,7 @@ export const reviewRerun = (base: MutationReport, current: MutationReport, keys:
   )
 
 export const reviewPending = (rows: ReadonlyMap<string, SnapshotRow>, where: string): Review => {
-  const pending = [...rows].filter(([, row]) => row.status === "Pending").map(([key]) => key)
+  const pending = [...rows].flatMap(([key, row]) => (row.status === "Pending" ? [key] : []))
 
   return pending.length === 0
     ? { lines: [], exitCode: 0 }
@@ -236,10 +233,11 @@ export const vanishedKeys = (base: MutationReport, original: MutationReport, tou
   const now = mutantsById(base)
 
   return [...mutantsById(original).values()]
-    .filter(
-      (mutant) => mutant.status === "Killed" && mutant.killedBy.some((test) => touched(test)) && now.get(mutant.id)?.status !== "Killed"
+    .flatMap((mutant) =>
+      mutant.status === "Killed" && mutant.killedBy.some((test) => touched(test)) && now.get(mutant.id)?.status !== "Killed"
+        ? [mutant.id]
+        : []
     )
-    .map((mutant) => mutant.id)
     .toSorted()
 }
 

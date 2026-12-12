@@ -289,7 +289,7 @@ test.describe("SPEC-UI-003 入力の確定", () => {
 test.describe("SPEC-UI-006 受け付けられない回答", () => {
   test("SPEC-UI-006 回答が受け付けられないと、ホストが返した誤りを示し、回答の操作を残す", async ({ page }) => {
     const frame = await open(page)
-    await page.evaluate(() => (window as unknown as { harness: { cancel: () => void } }).harness.cancel())
+    await page.evaluate(() => (window as typeof window & { harness: { cancel: () => void } }).harness.cancel())
     await send(frame)
     const status = frame.locator(".status")
     await expect(status).toHaveText(/^expired: /)

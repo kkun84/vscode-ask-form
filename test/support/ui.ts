@@ -68,7 +68,7 @@ export const openForm = async (page: Page, server: HarnessServer, options: PageO
   const context: HostContext = { theme: "dark", locale: "ja", ...options.context }
   await page.addInitScript(
     (setup) => {
-      ;(window as unknown as { harnessSetup: unknown }).harnessSetup = setup
+      ;(window as typeof window & { harnessSetup: unknown }).harnessSetup = setup
     },
     {
       args: options.args,
@@ -90,4 +90,4 @@ export const openForm = async (page: Page, server: HarnessServer, options: PageO
 }
 
 export const recorded = <T>(page: Page, key: "outcomes" | "messages"): Promise<ReadonlyArray<T>> =>
-  page.evaluate((name) => (window as unknown as { harness: Record<string, unknown> }).harness[name], key) as Promise<ReadonlyArray<T>>
+  page.evaluate((name) => (window as typeof window & { harness: Record<string, unknown> }).harness[name], key) as Promise<ReadonlyArray<T>>

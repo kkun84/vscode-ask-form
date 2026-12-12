@@ -55,7 +55,7 @@ const decodeProblems = (issue: SchemaIssue.Issue): ReadonlyArray<string> =>
 const duplicateIds = (spec: FormSpec): ReadonlyArray<string> => {
   const ids = [...spec.fields.map((field) => field.id), ...(spec.computed ?? []).map((item) => item.id)]
 
-  return ids.filter((id, index) => ids.indexOf(id) !== index).map((id) => `id「${id}」が重複しています`)
+  return ids.flatMap((id, index) => (ids.indexOf(id) === index ? [] : [`id「${id}」が重複しています`]))
 }
 
 const expressionProblems = (spec: FormSpec): ReadonlyArray<string> => {
@@ -173,7 +173,7 @@ const choiceDefaultProblems = (
     return []
   }
 
-  const shape =
+  const arity =
     isMultiple(field) === Array.isArray(field.default)
       ? []
       : [`項目「${field.id}」のdefaultは${isMultiple(field) ? "配列" : "1つの文字列"}にしてください`]
@@ -182,7 +182,7 @@ const choiceDefaultProblems = (
   const duplicated = new Set(defaults).size === defaults.length ? [] : [`項目「${field.id}」のdefaultが重複しています`]
 
   return [
-    ...shape,
+    ...arity,
     ...duplicated,
     ...defaults.filter((value) => !values.has(value)).map((value) => `項目「${field.id}」のdefault「${value}」が選択肢にありません`)
   ]
@@ -304,9 +304,7 @@ const bounded = (
   max: string | undefined,
   valid: (value: string) => boolean
 ): ReadonlyArray<string> => [
-  ...[min, max]
-    .filter((value): value is string => value !== undefined && !valid(value))
-    .map((value) => `項目「${id}」の「${value}」は存在しません`),
+  ...[min, max].flatMap((value) => (value === undefined || valid(value) ? [] : [`項目「${id}」の「${value}」は存在しません`])),
   ...(min !== undefined && max !== undefined && min >= max ? [`項目「${id}」のminがmax以上です`] : [])
 ]
 
@@ -461,8 +459,8 @@ const checkHeld = (spec: FormSpec, values: Values, input: unknown): ReadonlyArra
   const actual = new Set(heldFields(spec, values))
 
   return [
-    ...[...actual].filter((id) => !declared.has(id)).map((id) => `項目「${id}」は値か、heldが必要です`),
-    ...[...declared].filter((id) => !actual.has(id)).map((id) => `項目「${id}」はheldにできません。値があるか、表示されていない項目です`)
+    ...[...actual].flatMap((id) => (declared.has(id) ? [] : [`項目「${id}」は値か、heldが必要です`])),
+    ...[...declared].flatMap((id) => (actual.has(id) ? [] : [`項目「${id}」はheldにできません。値があるか、表示されていない項目です`]))
   ]
 }
 

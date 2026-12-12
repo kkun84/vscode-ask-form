@@ -29,7 +29,7 @@ const copied = [
   "scripts/vitest-files.ts"
 ]
 
-const written: Readonly<Record<string, string>> = {
+const written = {
   ".gitignore": "node_modules/\n.mutator/\n.mutator-base/\n",
   "tsconfig.json": `${JSON.stringify({
     compilerOptions: {

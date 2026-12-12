@@ -41,12 +41,12 @@ export interface PlacedLane<R> {
   readonly followUps: ReadonlyArray<PlacedFollowUp>
 }
 
-export type Shape =
+export type Mark =
   | { readonly kind: "path"; readonly lit: boolean; readonly d: string }
   | { readonly kind: "dot"; readonly lit: boolean; readonly filled: boolean; readonly x: number; readonly y: number }
 
 export interface Branches<R> {
-  readonly shapes: ReadonlyArray<Shape>
+  readonly marks: ReadonlyArray<Mark>
   readonly revealing: ReadonlyArray<R>
 }
 
@@ -67,7 +67,7 @@ const into = (x: number, end: PlacedFollowUp): string => `V ${end.y - corner} ${
 const outOf = <R>(x: number, option: PlacedOption<R>): string =>
   `M ${option.x} ${option.y} H ${x + corner} Q ${x} ${option.y} ${x} ${option.y + corner}`
 
-const railShapes = <R>(x: number, lane: PlacedLane<R>, firing: ReadonlyArray<PlacedOption<R>>): ReadonlyArray<Shape> => {
+const railMarks = <R>(x: number, lane: PlacedLane<R>, firing: ReadonlyArray<PlacedOption<R>>): ReadonlyArray<Mark> => {
   const last = lane.followUps.at(-1)
 
   if (last === undefined) {
@@ -78,20 +78,20 @@ const railShapes = <R>(x: number, lane: PlacedLane<R>, firing: ReadonlyArray<Pla
 
   return [
     { kind: "path", lit: false, d: `M ${x} ${top} ${into(x, last)}` },
-    ...lane.followUps.slice(0, -1).map((end): Shape => ({ kind: "path", lit: false, d: `M ${x} ${end.y - corner} ${turnRight(x, end)}` })),
-    ...firing.map((option): Shape => ({ kind: "path", lit: false, d: outOf(x, option) }))
+    ...lane.followUps.slice(0, -1).map((end): Mark => ({ kind: "path", lit: false, d: `M ${x} ${end.y - corner} ${turnRight(x, end)}` })),
+    ...firing.map((option): Mark => ({ kind: "path", lit: false, d: outOf(x, option) }))
   ]
 }
 
-const litShapes = <R>(x: number, target: PlacedFollowUp, options: ReadonlyArray<PlacedOption<R>>): ReadonlyArray<Shape> =>
-  options.flatMap((option): ReadonlyArray<Shape> => [
+const litMarks = <R>(x: number, target: PlacedFollowUp, options: ReadonlyArray<PlacedOption<R>>): ReadonlyArray<Mark> =>
+  options.flatMap((option): ReadonlyArray<Mark> => [
     { kind: "path", lit: true, d: `${outOf(x, option)} ${into(x, target)}` },
     { kind: "dot", lit: true, filled: true, x: option.x, y: option.y }
   ])
 
-export const branchShapes = <R>(lanes: ReadonlyArray<PlacedLane<R>>, hot?: string): Branches<R> => {
-  const rails: Array<Shape> = []
-  const lit: Array<Shape> = []
+export const branchMarks = <R>(lanes: ReadonlyArray<PlacedLane<R>>, hot?: string): Branches<R> => {
+  const rails: Array<Mark> = []
+  const lit: Array<Mark> = []
   const revealing: Array<R> = []
 
   for (const lane of lanes) {
@@ -102,19 +102,19 @@ export const branchShapes = <R>(lanes: ReadonlyArray<PlacedLane<R>>, hot?: strin
     )
 
     rails.push(
-      ...railShapes(x, lane, firing),
-      ...lane.options.map((option): Shape => ({ kind: "dot", lit: false, filled: firing.includes(option), x: option.x, y: option.y }))
+      ...railMarks(x, lane, firing),
+      ...lane.options.map((option): Mark => ({ kind: "dot", lit: false, filled: firing.includes(option), x: option.x, y: option.y }))
     )
     const target = lane.followUps.find((followUp) => followUp.id === hot)
 
     if (target !== undefined) {
       const sources = firing.filter((option) => target.anyOf.includes(option.value))
       revealing.push(...sources.map((option) => option.ref))
-      lit.push(...litShapes(x, target, sources))
+      lit.push(...litMarks(x, target, sources))
     }
   }
 
-  return { shapes: [...rails, ...lit], revealing }
+  return { marks: [...rails, ...lit], revealing }
 }
 
 const svgElement = (tag: string, attributes: Readonly<Record<string, string | number>>): SVGElement => {
@@ -129,13 +129,13 @@ const svgElement = (tag: string, attributes: Readonly<Record<string, string | nu
 
 export const branchCanvas = (): SVGElement => svgElement("svg", { class: "branches", "aria-hidden": "true", focusable: "false" })
 
-const dotClass = (shape: { readonly lit: boolean; readonly filled: boolean }): string =>
-  shape.lit ? "dot lit" : shape.filled ? "dot" : "dot hollow"
+const dotClass = (mark: { readonly lit: boolean; readonly filled: boolean }): string =>
+  mark.lit ? "dot lit" : mark.filled ? "dot" : "dot hollow"
 
-const shapeElement = (shape: Shape): SVGElement =>
-  shape.kind === "path"
-    ? svgElement("path", { class: shape.lit ? "rail lit" : "rail", d: shape.d })
-    : svgElement("circle", { class: dotClass(shape), cx: shape.x, cy: shape.y, r: dotRadius })
+const markElement = (mark: Mark): SVGElement =>
+  mark.kind === "path"
+    ? svgElement("path", { class: mark.lit ? "rail lit" : "rail", d: mark.d })
+    : svgElement("circle", { class: dotClass(mark), cx: mark.x, cy: mark.y, r: dotRadius })
 
 const visibleIn = (row: HTMLElement): { readonly top: number; readonly bottom: number } | undefined => {
   if (row.getClientRects().length === 0) {
@@ -197,7 +197,7 @@ export const drawBranches = (
   lanes: ReadonlyArray<BranchLane>,
   hot: string | undefined
 ): void => {
-  const { shapes, revealing } = branchShapes(place(container, lanes), hot)
+  const { marks, revealing } = branchMarks(place(container, lanes), hot)
 
   for (const element of container.querySelectorAll(".hot, .revealing")) {
     element.classList.remove("hot", "revealing")
@@ -211,6 +211,6 @@ export const drawBranches = (
     lane.followUps.find((followUp) => followUp.id === hot)?.card.classList.add("hot")
   }
 
-  canvas.replaceChildren(...shapes.map((shape) => shapeElement(shape)))
+  canvas.replaceChildren(...marks.map((mark) => markElement(mark)))
   canvas.classList.toggle("dimmed", revealing.length > 0)
 }

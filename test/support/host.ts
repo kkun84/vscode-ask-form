@@ -103,6 +103,6 @@ const harness = (): Harness => {
 export const withHarness = <A>(body: (h: Harness) => Effect.Effect<A, unknown, Scope.Scope>): Promise<A> =>
   Effect.runPromise(Effect.scoped(body(harness())))
 
-export const structured = (result: ToolResult): Record<string, unknown> => ({ ...result.structuredContent })
+export const structured = (result: ToolResult) => ({ ...result.structuredContent })
 
 export const text = (result: ToolResult): string => result.content.map((item) => item.text).join("\n")

@@ -262,7 +262,7 @@ const readRig = (page: Page): Promise<Rig> =>
 
     return {
       view: { x: rect?.x ?? 0, y: rect?.y ?? 0, width: rect?.width ?? 0, height: rect?.height ?? 0 },
-      state: (window as unknown as { lens?: Lens }).lens ?? { s: 1, x: 0, y: 0 },
+      state: (window as typeof window & { lens?: Lens }).lens ?? { s: 1, x: 0, y: 0 },
       room: { width: room?.offsetWidth ?? 1360, height: room?.offsetHeight ?? 760 }
     }
   })
@@ -272,7 +272,7 @@ const applyLens = (page: Page, next: Lens, cut: boolean) =>
     ({ lens: value, cut: instant }) => {
       const lens = document.querySelector<HTMLElement>("#camera")
 
-      ;(window as unknown as { lens?: Lens }).lens = value
+      ;(window as typeof window & { lens?: Lens }).lens = value
 
       if (lens !== null) {
         lens.style.transition = instant ? "none" : ""
@@ -402,7 +402,11 @@ const send = async (page: Page, pointer: Pointer, html: string): Promise<void> =
   }, html)
 }
 
-const guide: { pointer?: Pointer } = {}
+interface Guide {
+  pointer?: Pointer
+}
+
+const guide: Guide = {}
 
 const look = async (page: Page, targets: ReadonlyArray<Locator>, spot: Locator, label: string, hold: number): Promise<void> => {
   await focusOn(page, null)
@@ -500,7 +504,9 @@ const answer = async (page: Page, frame: Frame, pointer: Pointer, recorder: Reco
   await look(page, [footer], proceed, "クリックで回答", 400)
   await focusOn(page, null)
   await pointer.click(proceed)
-  await page.waitForFunction(() => (window as unknown as { harness: { outcomes: ReadonlyArray<unknown> } }).harness.outcomes.length > 0)
+  await page.waitForFunction(
+    () => (window as typeof window & { harness: { outcomes: ReadonlyArray<unknown> } }).harness.outcomes.length > 0
+  )
   await sleep(200)
   recorder.mark("answered")
   await closePanel(page)

@@ -38,14 +38,18 @@ const ja = {
   reset: "リセット",
   rankingHint:
     "Enterで順位に入れます。SpaceかEnterで持ち上げ、上下の矢印キーで動かし、左右の矢印キーで順位と候補を移り、もう一度押して置きます。Escで元に戻し、Deleteで候補に戻します。",
-  transferMessage: (message: TransferMessageLike): string =>
-    message.type === "grab"
-      ? `${message.label}を持ち上げました。${message.list}の${message.total}個中${message.position}番目です。`
-      : message.type === "move"
-        ? `${message.list}の${message.position}番目`
-        : message.type === "drop"
-          ? `${message.label}を${message.list}の${message.position}番目に置きました。`
-          : `${message.label}を元の位置に戻しました。`,
+  transferMessage: (message: TransferMessageLike): string => {
+    switch (message.type) {
+      case "grab":
+        return `${message.label}を持ち上げました。${message.list}の${message.total}個中${message.position}番目です。`
+      case "move":
+        return `${message.list}の${message.position}番目`
+      case "drop":
+        return `${message.label}を${message.list}の${message.position}番目に置きました。`
+      case "cancel":
+        return `${message.label}を元の位置に戻しました。`
+    }
+  },
   lowerOf: (label: string) => `${label}の下限`,
   upperOf: (label: string) => `${label}の上限`,
   rangeSeparator: "〜",
@@ -143,14 +147,18 @@ const en: typeof ja = {
   rankOf: (label: string) => `Rank ${label}`,
   rankingHint:
     "Press Enter to rank it. Press Space or Enter to pick it up, move it with the up and down arrows, switch between the ranking and the candidates with the left and right arrows, and press again to drop it. Escape puts it back, and Delete returns it to the candidates.",
-  transferMessage: (message: TransferMessageLike): string =>
-    message.type === "grab"
-      ? `Picked up ${message.label}, position ${message.position} of ${message.total} in ${message.list}.`
-      : message.type === "move"
-        ? `Position ${message.position} of ${message.total} in ${message.list}.`
-        : message.type === "drop"
-          ? `Dropped ${message.label} at position ${message.position} of ${message.total} in ${message.list}.`
-          : `Put ${message.label} back.`,
+  transferMessage: (message: TransferMessageLike): string => {
+    switch (message.type) {
+      case "grab":
+        return `Picked up ${message.label}, position ${message.position} of ${message.total} in ${message.list}.`
+      case "move":
+        return `Position ${message.position} of ${message.total} in ${message.list}.`
+      case "drop":
+        return `Dropped ${message.label} at position ${message.position} of ${message.total} in ${message.list}.`
+      case "cancel":
+        return `Put ${message.label} back.`
+    }
+  },
   rangeSeparator: " – ",
   upperOf: (label: string) => `Maximum ${label}`,
   lowerOf: (label: string) => `Minimum ${label}`,

@@ -1,6 +1,6 @@
 export const installPanelBridge = (): void => {
   const api = (
-    window as unknown as { readonly acquireVsCodeApi: () => { readonly postMessage: (message: unknown) => void } }
+    window as typeof window & { readonly acquireVsCodeApi: () => { readonly postMessage: (message: unknown) => void } }
   ).acquireVsCodeApi()
 
   const origin = window.location.origin
@@ -28,7 +28,7 @@ export const installPanelBridge = (): void => {
         return
       }
 
-      const forwarded = new Proxy(event, { get: (message, key) => (key === "source" ? target : Reflect.get(message, key, message)) })
+      const forwarded = new Proxy(event, { get: (message, key) => (key === "source" ? target : message[key as keyof MessageEvent]) })
 
       if (typeof listener === "function") {
         listener.call(window, forwarded)

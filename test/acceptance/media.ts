@@ -121,7 +121,7 @@ const scenario = async (page: Page, pointer: Pointer, images: string, recorder: 
   await dismissNotice(page)
   await sleep(2500)
 
-  const regions: Record<string, Rect> = {
+  const regions = {
     chat: await regionOf(page.locator(".interactive-session").first()),
     form: await regionOf(frame.locator("form.card")),
     input: await regionOf(page.locator(".interactive-input-part").last())
@@ -149,13 +149,13 @@ const scenario = async (page: Page, pointer: Pointer, images: string, recorder: 
     .waitFor({ timeout: 60_000 })
   recorder.mark("answered")
   await sleep(1500)
-  regions["answered"] = await regionOf(page.locator(".interactive-response").last())
+  const answered = await regionOf(page.locator(".interactive-response").last())
   await sleep(1500)
   await shoot(page, images, "answered")
   await sleep(3500)
   recorder.mark("end")
 
-  return regions
+  return { ...regions, answered }
 }
 
 const settings = {

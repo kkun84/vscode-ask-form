@@ -73,6 +73,11 @@ interface ValueDetail {
   readonly event?: Event
 }
 
+interface CommentView {
+  readonly open: HTMLElement
+  readonly box: HTMLElement
+}
+
 const resultText = (result: ToolResult): string => (result.content ?? []).map((item) => item.text ?? "").join("\n")
 
 const recView = (field: Field, title: string, value: string | undefined, action: HTMLElement | null, id: string): HTMLElement =>
@@ -521,7 +526,7 @@ export class FormApp {
     let form: CompiledForm
 
     try {
-      form = prepare(args as unknown as FormSpec, args)
+      form = prepare(args as FormSpec, args)
       initialValues(form.spec)
     } catch {
       return
@@ -641,7 +646,7 @@ export class FormApp {
     this.refresh()
   }
 
-  private commentView(field: Field): { readonly open: HTMLElement; readonly box: HTMLElement } {
+  private commentView(field: Field): CommentView {
     const input = h("textarea", {
       rows: 2,
       maxlength: maxCommentLength,

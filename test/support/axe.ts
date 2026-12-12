@@ -22,7 +22,7 @@ class AxeBuilder {
     await this.frame.evaluate(await source)
 
     return this.frame.evaluate(() =>
-      (window as unknown as { axe: { run: (context: Document, options: unknown) => Promise<AxeResults> } }).axe.run(document, {
+      (window as typeof window & { axe: { run: (context: Document, options: unknown) => Promise<AxeResults> } }).axe.run(document, {
         runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }
       })
     )

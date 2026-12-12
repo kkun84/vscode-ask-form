@@ -1,7 +1,5 @@
 import { join } from "node:path"
 
-type Json = Readonly<Record<string, unknown>>
-
 const capiModel = "gpt-5.5"
 
 const capiToken = "stub-agent-host-token"
@@ -30,7 +28,7 @@ const model = {
   supported_endpoints: ["/responses"]
 }
 
-const token = (origin: string): Json => ({
+const token = (origin: string) => ({
   token: "stub-copilot-token",
   expires_at: Math.floor(Date.now() / 1000) + 3600,
   refresh_in: 1800,
@@ -44,7 +42,7 @@ const token = (origin: string): Json => ({
 
 const chatToken = (origin: string): string => Buffer.from(JSON.stringify(token(origin))).toString("base64")
 
-const session = (): Json => ({
+const session = () => ({
   available_models: [capiModel],
   selected_model: capiModel,
   session_token: "stub-session-token",
@@ -54,7 +52,7 @@ const session = (): Json => ({
 
 const tiers = [{ id: "balance", display_name: "Balance", description: "Balance", type: "auto", status: { enabled: true } }]
 
-const agents = (path: string): Json => {
+const agents = (path: string) => {
   if (path.includes("/sessions")) {
     return { sessions: [], total_count: 0, page_size: 20, page_number: 1 }
   }
@@ -66,7 +64,7 @@ const agents = (path: string): Json => {
   return path.includes("/swe/") && !path.includes("/swe/custom-agents") ? {} : { agents: [] }
 }
 
-const models = (path: string): Json => {
+const models = (path: string) => {
   if (path === "/models") {
     return { data: [model] }
   }
@@ -82,7 +80,7 @@ const models = (path: string): Json => {
   return path.endsWith("/policy") ? { state: "accepted", terms: "" } : model
 }
 
-export const capiReply = (origin: string, path: string): Json => {
+export const capiReply = (origin: string, path: string) => {
   if (path.startsWith("/copilot_internal/")) {
     return path.includes("token") ? token(origin) : {}
   }

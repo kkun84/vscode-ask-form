@@ -225,21 +225,21 @@ export class Pointer {
           }
         }
 
-        ;(window as unknown as { askPointer: PointerApi }).askPointer = pointerApi
+        ;(window as typeof window & { askPointer: PointerApi }).askPointer = pointerApi
       },
       { d: pointerPath, start, ...this.look }
     )
   }
 
   private place(point: Point, ease: boolean): Promise<void> {
-    return this.page.evaluate(({ x, y, smooth }) => (window as unknown as { askPointer: PointerApi }).askPointer.place(x, y, smooth), {
+    return this.page.evaluate(({ x, y, smooth }) => (window as typeof window & { askPointer: PointerApi }).askPointer.place(x, y, smooth), {
       ...point,
       smooth: ease
     })
   }
 
   private async press(point: Point, keep: boolean): Promise<void> {
-    await this.page.evaluate(({ x, y, hold }) => (window as unknown as { askPointer: PointerApi }).askPointer.press(x, y, hold), {
+    await this.page.evaluate(({ x, y, hold }) => (window as typeof window & { askPointer: PointerApi }).askPointer.press(x, y, hold), {
       ...point,
       hold: keep
     })

@@ -66,7 +66,13 @@ export interface FakeToken {
   readonly onCancellationRequested: (listener: Listener<void>) => { readonly dispose: () => void }
 }
 
-export const cancellation = (): { readonly token: FakeToken; readonly cancel: () => void; readonly listeners: () => number } => {
+export interface Cancellation {
+  readonly token: FakeToken
+  readonly cancel: () => void
+  readonly listeners: () => number
+}
+
+export const cancellation = (): Cancellation => {
   const emitter = new Emitter<void>()
   let cancelled = false
 
@@ -225,7 +231,12 @@ const commandsOf = (recorder: Omit<Recorder, "run" | "configListeners">) => {
   }
 }
 
-export const createVscode = (language = "ja"): { readonly vscode: unknown; readonly recorder: Recorder } => {
+export interface StubVscode {
+  readonly vscode: unknown
+  readonly recorder: Recorder
+}
+
+export const createVscode = (language = "ja"): StubVscode => {
   const recorder = createRecorder()
   const configChanged = recorder.configChanged
 

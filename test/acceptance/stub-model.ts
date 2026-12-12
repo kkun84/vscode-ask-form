@@ -150,7 +150,7 @@ const settleCell = (state: State, callId: string, output: unknown): void => {
   remember(state, waited === undefined ? callId : (state.cells.get(waited) ?? callId), output)
 }
 
-const waitItem = (state: State, cell: string): Json => {
+const waitItem = (state: State, cell: string) => {
   const id = state.nextId("call")
   state.waits.set(id, cell)
 
@@ -203,7 +203,7 @@ const responsesTurn = (state: State, script: Script, body: Json): Turn => {
   }
 }
 
-const responseItem = (state: State, reply: Reply): Json => {
+const responseItem = (state: State, reply: Reply) => {
   if (reply.kind === "text") {
     return {
       type: "message",

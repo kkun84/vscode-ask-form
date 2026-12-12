@@ -46,9 +46,11 @@ const listeningInodes = (): ReadonlySet<string> =>
   new Set(
     ["/proc/net/tcp", "/proc/net/tcp6"]
       .flatMap((table) => readOr(table).split("\n").slice(1))
-      .map((line) => line.trim().split(/\s+/))
-      .filter((columns) => columns[3] === "0A")
-      .map((columns) => columns[9] ?? "")
+      .flatMap((line) => {
+        const columns = line.trim().split(/\s+/)
+
+        return columns[3] === "0A" ? [columns[9] ?? ""] : []
+      })
   )
 
 const listeningChildren = (root: string): ReadonlyArray<string> => {

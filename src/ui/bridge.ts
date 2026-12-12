@@ -34,9 +34,11 @@ type Message = {
   readonly error?: { readonly message?: string }
 }
 
+export type Peer = Pick<Window, "postMessage"> & { readonly location: Pick<Location, "origin"> }
+
 const protocolVersion = "2026-01-26"
 
-const originOf = (target: Window): string | undefined => {
+const originOf = (target: Peer): string | undefined => {
   try {
     return target.location.origin
   } catch {
@@ -44,7 +46,7 @@ const originOf = (target: Window): string | undefined => {
   }
 }
 
-const channelTo = (target: Window) => {
+const channelTo = (target: Peer) => {
   let origin = originOf(target)
 
   return {
@@ -68,7 +70,7 @@ const channelTo = (target: Window) => {
   }
 }
 
-export const connect = (handlers: BridgeHandlers, target: Window = window.parent): Promise<Bridge> => {
+export const connect = (handlers: BridgeHandlers, target: Peer = window.parent): Promise<Bridge> => {
   let nextId = 1
   const pending = new Map<number | string, Pending>()
   const { post, listen } = channelTo(target)
@@ -98,10 +100,10 @@ export const connect = (handlers: BridgeHandlers, target: Window = window.parent
     }
   }
 
-  const notifications: Readonly<Record<string, (params: Record<string, unknown>) => void>> = {
-    "ui/notifications/tool-input": (params) => handlers.onToolInput((params["arguments"] ?? {}) as Readonly<Record<string, unknown>>),
-    "ui/notifications/host-context-changed": (params) => handlers.onHostContext(params as HostContext)
-  }
+  const notifications = new Map<string, (params: Record<string, unknown>) => void>([
+    ["ui/notifications/tool-input", (params) => handlers.onToolInput((params["arguments"] ?? {}) as Readonly<Record<string, unknown>>)],
+    ["ui/notifications/host-context-changed", (params) => handlers.onHostContext(params as HostContext)]
+  ])
 
   const acknowledged: ReadonlySet<string> = new Set(["ui/resource-teardown", "ping"])
 
@@ -116,7 +118,7 @@ export const connect = (handlers: BridgeHandlers, target: Window = window.parent
       return
     }
 
-    notifications[method]?.(message.params ?? {})
+    notifications.get(method)?.(message.params ?? {})
 
     if (acknowledged.has(method) && id !== undefined) {
       respond(id, {})

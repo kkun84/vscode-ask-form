@@ -98,7 +98,12 @@ const songFile = async (): Promise<string | null> => {
   return chosen === undefined ? null : fileURLToPath(new URL(`music/${chosen}`, import.meta.url))
 }
 
-const song = (file: string): { readonly left: Float32Array; readonly right: Float32Array } => {
+interface Stereo {
+  readonly left: Float32Array
+  readonly right: Float32Array
+}
+
+const song = (file: string): Stereo => {
   const result = spawnSync(
     "ffmpeg",
     ["-loglevel", "error", "-i", file, "-vn", "-af", "loudnorm=I=-24:TP=-9:LRA=11", "-f", "f32le", "-ac", "2", "-ar", String(rate), "-"],

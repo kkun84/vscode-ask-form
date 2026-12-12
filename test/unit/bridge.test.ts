@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { it } from "vitest"
-import { connect } from "../../src/ui/bridge.ts"
+import { connect, type Peer } from "../../src/ui/bridge.ts"
 import { useWindow } from "../support/window.ts"
 
 const setup = (crossOrigin = false) => {
@@ -8,7 +8,7 @@ const setup = (crossOrigin = false) => {
   const events: Array<unknown> = []
   let receive: ((event: MessageEvent) => void) | undefined
 
-  const target = {
+  const target: Peer = {
     get location() {
       if (crossOrigin) {
         throw new Error("cross origin")
@@ -17,7 +17,7 @@ const setup = (crossOrigin = false) => {
       return { origin: "https://host.test" }
     },
     postMessage: (message: Record<string, unknown>) => sent.push(message)
-  } as unknown as Window
+  }
 
   const receiver = {
     parent: target,

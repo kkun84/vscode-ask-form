@@ -57,7 +57,7 @@ test("DES-TOOLS-003 変えたテストが基準で検出し、今回は実行さ
   const ids = ["pending", "reused", "fresh", "fresh-timeout", "other-killer", "scope-changed", "reported", "survived-before"]
 
   const base = report([
-    ...ids.filter((id) => id !== "other-killer" && id !== "survived-before").map((id) => mutant(id, "Killed", [weakened])),
+    ...ids.flatMap((id) => (id === "other-killer" || id === "survived-before" ? [] : [mutant(id, "Killed", [weakened])])),
     mutant("other-killer", "Killed", [other]),
     mutant("survived-before", "Survived")
   ])

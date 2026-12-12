@@ -16,13 +16,13 @@ interface Recorder {
   cancel: () => void
 }
 
-const setup = (window as unknown as { readonly harnessSetup: Setup }).harnessSetup
+const setup = (window as typeof window & { readonly harnessSetup: Setup }).harnessSetup
 
 document.body.style.background = setup.background
 
 const recorder: Recorder = { outcomes: [], messages: [], cancel: () => {} }
 
-;(window as unknown as { harness: Recorder }).harness = recorder
+;(window as typeof window & { harness: Recorder }).harness = recorder
 
 const frame = document.createElement("iframe")
 
