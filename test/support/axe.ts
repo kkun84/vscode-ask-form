@@ -20,6 +20,7 @@ class AxeBuilder {
 
   async analyze(): Promise<AxeResults> {
     await this.frame.evaluate(await source)
+
     return this.frame.evaluate(() =>
       (window as unknown as { axe: { run: (context: Document, options: unknown) => Promise<AxeResults> } }).axe.run(document, {
         runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }
@@ -31,5 +32,6 @@ class AxeBuilder {
 export const axeViolations = async (frame: Frame): Promise<ReadonlyArray<string>> => {
   await expect.poll(() => frame.evaluate(() => document.getAnimations().length)).toBe(0)
   const results = await new AxeBuilder(frame).analyze()
+
   return results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`)
 }

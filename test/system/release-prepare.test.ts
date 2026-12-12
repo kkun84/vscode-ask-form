@@ -12,6 +12,7 @@ test("SPEC-REL-001 未リリースの項目があれば版数と変更履歴を�
   const cwd = await mkdtemp(join(tmpdir(), "release-prepare-"))
   const env = { ...process.env }
   delete env["GITHUB_OUTPUT"]
+
   try {
     const manifest = '{\n  "name": "ask-user-form",\n  "version": "0.3.0",\n  "dependencies": { "x": "0.3.0" }\n}\n'
     await writeFile(join(cwd, "package.json"), manifest)

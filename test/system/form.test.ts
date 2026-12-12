@@ -11,12 +11,14 @@ const rejected = (h: Harness, spec: Record<string, unknown>) =>
   Effect.gen(function* () {
     const result = yield* h.call("ask_user_form", spec)
     assert.equal(result.isError, true)
+
     return text(result)
   })
 
 const rejectedWith = (h: Harness, spec: Record<string, unknown>, patterns: ReadonlyArray<RegExp>) =>
   Effect.gen(function* () {
     const message = yield* rejected(h, spec)
+
     for (const pattern of patterns) {
       assert.match(message, pattern)
     }
@@ -62,6 +64,7 @@ describe("SPEC-FORM-001 設計図の形", () => {
             fields: [field({ label: "l".repeat(120), description: "d".repeat(240), default: "d", reason: "r".repeat(120) })]
           })
         )
+
         yield* h.waitUntil(1)
         yield* Fiber.interrupt(fiber)
       })
@@ -81,10 +84,13 @@ const schemaPaths = (node: unknown, bad: (record: Record<string, unknown>) => bo
   if (Array.isArray(node)) {
     return node.flatMap((item, index) => schemaPaths(item, bad, `${path}[${index}]`))
   }
+
   if (node === null || typeof node !== "object") {
     return []
   }
+
   const record = node as Record<string, unknown>
+
   return [...(bad(record) ? [path] : []), ...Object.entries(record).flatMap(([key, value]) => schemaPaths(value, bad, `${path}.${key}`))]
 }
 
@@ -208,6 +214,7 @@ describe("SPEC-FORM-002 設計図の意味的な検査", () => {
             { id: "later", label: "L", expression: "n *" }
           ]
         })
+
         for (const expected of [
           "id「name」が重複しています",
           "defaultが0〜10の範囲外です",
@@ -497,11 +504,13 @@ describe("SPEC-TOOL-003 範囲の回答", () => {
         const form = compile(rangeSpec).pipe(Result.getOrThrow)
         const fiber = yield* Effect.forkChild(h.call("ask_user_form", rangeSpec))
         yield* h.waitUntil(1)
+
         for (const node of [[22, 18], [10, 20], [18]]) {
           const bad = yield* h.call("form_answer", { formKey: form.key, action: "submit", values: { node } })
           assert.equal(bad.isError, true)
           assert.match(text(bad), /node.*\[下限, 上限\]/)
         }
+
         yield* h.call("form_answer", { formKey: form.key, action: "submit", values: { node: [20, 24] } })
         const outcome = structured(yield* Fiber.join(fiber))
         assert.deepEqual(outcome["values"], { node: [20, 24] })
@@ -546,11 +555,13 @@ describe("SPEC-TOOL-003 文字のリストの回答", () => {
         const fiber = yield* Effect.forkChild(h.call("ask_user_form", listSpec))
         yield* h.waitUntil(1)
         const answer = (ignore: unknown) => h.call("form_answer", { formKey: form.key, action: "submit", values: { ignore } })
+
         for (const bad of [["a", "a"], ["  "], "dist", Array.from({ length: 21 }, (_, i) => `v${i}`)]) {
           const result = yield* answer(bad)
           assert.equal(result.isError, true)
           assert.match(text(result), /ignore/)
         }
+
         yield* answer(["dist", "coverage", "out"])
         const outcome = structured(yield* Fiber.join(fiber))
         assert.deepEqual(outcome["values"], { ignore: ["dist", "coverage", "out"] })
@@ -648,6 +659,7 @@ describe("SPEC-FORM-001 木の項目", () => {
     withHarness((h) =>
       Effect.gen(function* () {
         assert.equal(Result.isSuccess(compile(treeSpec)), true)
+
         const deep = {
           value: "a",
           label: "a",
@@ -659,6 +671,7 @@ describe("SPEC-FORM-001 木の項目", () => {
             }
           ]
         }
+
         yield* rejected(h, { title: "t", fields: [{ type: "treeChoice", id: "t", label: "T", nodes: [deep] }] })
       })
     ))

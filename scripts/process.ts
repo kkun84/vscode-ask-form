@@ -4,6 +4,7 @@ const signalTree = (child: ChildProcess, signal: "SIGTERM" | "SIGKILL"): void =>
   if (child.pid === undefined) {
     return
   }
+
   if (process.platform === "win32") {
     childProcess.execFile(
       "taskkill",
@@ -15,8 +16,10 @@ const signalTree = (child: ChildProcess, signal: "SIGTERM" | "SIGKILL"): void =>
         }
       }
     )
+
     return
   }
+
   try {
     process.kill(-child.pid, signal)
   } catch (error) {
@@ -33,27 +36,33 @@ export const runCommand = (program: string, args: ReadonlyArray<string>, limitMs
       shell: process.platform === "win32",
       detached: process.platform !== "win32"
     })
+
     let stopped = false
     let forced = false
     let exitCode: number | undefined
     let escalation: ReturnType<typeof setTimeout> | undefined
+
     const cleanup = () => {
       clearTimeout(timer)
       clearTimeout(escalation)
       process.off("SIGTERM", stop)
       process.off("SIGINT", stop)
     }
+
     const finish = () => {
       if (exitCode === undefined || (stopped && !forced)) {
         return
       }
+
       cleanup()
       resolve(stopped ? 1 : exitCode)
     }
+
     const fail = (error: unknown) => {
       cleanup()
       reject(error)
     }
+
     const signal = (value: "SIGTERM" | "SIGKILL") => {
       try {
         signalTree(child, value)
@@ -61,10 +70,12 @@ export const runCommand = (program: string, args: ReadonlyArray<string>, limitMs
         fail(error)
       }
     }
+
     const stop = () => {
       if (stopped) {
         return
       }
+
       stopped = true
       escalation = setTimeout(() => {
         signal("SIGKILL")
@@ -73,6 +84,7 @@ export const runCommand = (program: string, args: ReadonlyArray<string>, limitMs
       }, 1000)
       signal("SIGTERM")
     }
+
     const timer = setTimeout(stop, limitMs)
     process.on("SIGTERM", stop)
     process.on("SIGINT", stop)

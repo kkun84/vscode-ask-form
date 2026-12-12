@@ -8,12 +8,15 @@ import { serverCache } from "./paths.ts"
 
 export const desktopCommit = async (electron: string): Promise<string> => {
   const candidates = [join(dirname(electron), "resources/app/product.json"), join(dirname(electron), "../Resources/app/product.json")]
+
   for (const candidate of candidates) {
     const product = await readFile(candidate, "utf8").catch(() => null)
+
     if (product !== null) {
       return (JSON.parse(product) as { readonly commit: string }).commit
     }
   }
+
   throw new Error(`product.json not found next to ${electron}`)
 }
 
@@ -29,13 +32,16 @@ export const freePort = (): Promise<number> =>
 
 export const ensureServer = async (commit: string): Promise<string> => {
   const directory = join(serverCache, commit)
+
   const ready = await access(join(directory, "bin/code-server")).then(
     () => true,
     () => false
   )
+
   if (ready) {
     return directory
   }
+
   const os = process.platform === "darwin" ? "darwin" : "linux"
   const arch = process.arch === "arm64" ? "arm64" : "x64"
   const staging = `${directory}.partial`
@@ -58,6 +64,7 @@ export const ensureServer = async (commit: string): Promise<string> => {
   execFileSync("tar", ["-xzf", archive, "-C", staging, "--strip-components=1"])
   await rm(archive, { force: true })
   await rename(staging, directory)
+
   return directory
 }
 
@@ -78,13 +85,16 @@ export const startServer = async (commit: string, options: ServerOptions): Promi
   const binary = join(options.directory, "bin/code-server")
   const data = join(options.profile, "server")
   const extensions = join(options.profile, "extensions")
+
   for (const extension of options.extensions) {
     execFileSync(binary, ["--install-extension", extension, "--extensions-dir", extensions, "--server-data-dir", data], {
       stdio: ["ignore", "ignore", "inherit"],
       timeout: 120_000
     })
   }
+
   const port = await freePort()
+
   const child = spawn(
     binary,
     [
@@ -101,6 +111,7 @@ export const startServer = async (commit: string, options: ServerOptions): Promi
     ],
     { env: { ...process.env, ...options.env }, stdio: "ignore" }
   )
+
   const origin = `http://127.0.0.1:${port}`
   await until(
     () =>
@@ -111,6 +122,7 @@ export const startServer = async (commit: string, options: ServerOptions): Promi
     "the VS Code server answers",
     60_000
   )
+
   return {
     origin,
     commit,

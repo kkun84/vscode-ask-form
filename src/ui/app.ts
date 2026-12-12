@@ -111,6 +111,7 @@ const focusControl = (card: HTMLElement | undefined): void => {
   const control = card?.querySelector<HTMLElement>(
     ":scope > .q-group :is(input, textarea, ui-radio, ui-checkbox, button.grip, ui-tree-item[tabindex='0'])"
   )
+
   control?.focus()
 }
 
@@ -118,6 +119,7 @@ type Bounds = Pick<NumberField, "min" | "max" | "step" | "prefix">
 
 const largeStep = (field: Bounds): number | undefined => {
   const step = field.step ?? (field.max - field.min) / 100
+
   return Math.max(step, Math.round((field.max - field.min) / 10 / step) * step)
 }
 
@@ -125,6 +127,7 @@ const placeRankingItem = (item: HTMLElement, element: HTMLElement, index: number
   if (item.parentElement !== element || element.children[index] !== item) {
     element.insertBefore(item, element.children[index] ?? null)
   }
+
   item.dataset["list"] = list
   item.querySelector(".rank")!.textContent = list === "ranked" ? String(index + 1) : ""
   item.querySelector<HTMLElement>("button.rank-action")!.setAttribute("aria-label", action)
@@ -140,12 +143,14 @@ const rankingDrawer =
   (lists: RankingLists): void => {
     const { ranked, pool, empty, root } = parts
     const focused = root.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null
+
     for (const [name, element] of [
       ["ranked", ranked],
       ["pool", pool]
     ] as const) {
       for (const [index, value] of lists[name].entries()) {
         const item = items.get(value)
+
         if (item !== undefined) {
           placeRankingItem(
             item,
@@ -157,6 +162,7 @@ const rankingDrawer =
         }
       }
     }
+
     empty.hidden = lists.ranked.length > 0
     pool.hidden = lists.pool.length === 0
     focused?.focus()
@@ -211,6 +217,7 @@ const rangeParts = (
   m: Messages
 ) => {
   const names = [m.lowerOf(field.label), m.upperOf(field.label)] as const
+
   const slider = h(
     "ui-slider",
     {
@@ -233,6 +240,7 @@ const rangeParts = (
       )
     )
   )
+
   const inputs = names.map((name) =>
     h("input", {
       class: "exact",
@@ -244,7 +252,9 @@ const rangeParts = (
       "aria-describedby": describedBy
     })
   )
+
   const fields = inputs.map((input, index) => numberInput(field, names[index === 0 ? 0 : 1], input, pair?.[index], m))
+
   return { slider, inputs, fields }
 }
 
@@ -288,6 +298,7 @@ const treeRows = (nodes: ReadonlyArray<TreeNode>, multiple: boolean, ancestors: 
 
 const foldTreeRows = (tree: HTMLElement, rows: ReadonlyArray<TreeRow>): void => {
   const expanded = new Set([...tree.querySelectorAll("ui-tree-item[aria-expanded='true']")].map((item) => item.getAttribute("value")))
+
   for (const { row, ancestors } of rows) {
     row.hidden = !ancestors.every((ancestor) => expanded.has(ancestor))
   }
@@ -308,18 +319,22 @@ const calendarIcon = (): HTMLElement => {
   const element = h("span", { "aria-hidden": "true", class: "calendar-icon" })
   element.innerHTML =
     '<svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path fill="currentColor" d="M5 1h1v2h4V1h1v2h2.5A1.5 1.5 0 0 1 15 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 13.5v-9A1.5 1.5 0 0 1 2.5 3H5V1ZM2 7v6.5a.5.5 0 0 0 .5.5h11a.5.5 0 0 0 .5-.5V7H2Zm0-1h12V4.5a.5.5 0 0 0-.5-.5h-11a.5.5 0 0 0-.5.5V6Z"/></svg>'
+
   return element
 }
 
 const plainCalendarText = (content: HTMLElement): void => {
   for (const day of content.querySelectorAll("ui-calendar-day")) {
     const digits = (day.textContent ?? "").replaceAll(/\D+/g, "")
+
     if (digits !== "" && day.textContent !== digits) {
       day.textContent = digits
     }
   }
+
   const heading = content.querySelector("ui-calendar-heading")
   const parts = /^(\d+)年(\d+)月$/.exec(heading?.textContent ?? "")
+
   if (heading !== null && parts !== null) {
     heading.textContent = `${parts[1]}/${(parts[2] ?? "").padStart(2, "0")}`
   }
@@ -331,10 +346,12 @@ const snapTime = (value: string, field: TimeField): string => {
   if (field.step === undefined) {
     return value
   }
+
   const min = field.min === undefined ? 0 : clockMinutes(field.min)
   const max = field.max === undefined ? 24 * 60 - 1 : clockMinutes(field.max)
   const steps = Math.min(Math.floor((max - min) / field.step), Math.max(0, Math.round((clockMinutes(value) - min) / field.step)))
   const fitted = min + steps * field.step
+
   return `${String(Math.floor(fitted / 60)).padStart(2, "0")}:${String(fitted % 60).padStart(2, "0")}`
 }
 
@@ -348,6 +365,7 @@ const collapsible = (name: string, open: boolean, label: string, ...content: Rea
 
 const markInvalid = (card: HTMLElement, invalid: boolean): void => {
   card.classList.toggle("missing", invalid)
+
   for (const input of card.querySelectorAll(invalidTargets)) {
     if (input.closest(".q") === card) {
       if (invalid) {
@@ -364,11 +382,15 @@ const describeVisible = (card: HTMLElement, folded: boolean): void => {
     if (input.closest(".q") !== card) {
       continue
     }
+
     input.dataset["describedby"] ??= input.getAttribute("aria-describedby") ?? ""
+
     const ids = input.dataset["describedby"].split(" ").filter((id) => {
       const target = id === "" ? null : card.ownerDocument.querySelector(`#${CSS.escape(id)}`)
+
       return target !== null && !target.matches(".rec[hidden]") && !(folded && target.matches(".option-details, .rec"))
     })
+
     input.setAttribute("aria-describedby", ids.join(" "))
   }
 }
@@ -402,6 +424,7 @@ const commentIcon =
 const icon = (): HTMLElement => {
   const element = h("span", { class: "comment-icon", "aria-hidden": "true" })
   element.innerHTML = commentIcon
+
   return element
 }
 
@@ -471,6 +494,7 @@ export class FormApp {
     } catch {
       return
     }
+
     if (this.presets !== undefined) {
       this.render()
     }
@@ -481,23 +505,28 @@ export class FormApp {
       this.m = messages(languageOf(context.locale))
       document.documentElement.lang = languageOf(context.locale)
     }
+
     if (context.theme !== undefined) {
       document.documentElement.dataset["theme"] = context.theme
     }
+
     for (const [name, value] of Object.entries(context.styles?.variables ?? {})) {
       document.documentElement.style.setProperty(name, value)
     }
+
     this.render()
   }
 
   setInput(args: Readonly<Record<string, unknown>>): void {
     let form: CompiledForm
+
     try {
       form = prepare(args as unknown as FormSpec, args)
       initialValues(form.spec)
     } catch {
       return
     }
+
     this.form = form
     this.initial = initialValues(form.spec)
     this.values = { ...this.initial }
@@ -515,10 +544,12 @@ export class FormApp {
     if (this.bridge === undefined || this.busy) {
       return
     }
+
     this.keepFocus = this.root.contains(document.activeElement)
     this.busy = true
     this.error = undefined
     this.refresh()
+
     try {
       await task(this.bridge)
     } catch (error) {
@@ -531,26 +562,33 @@ export class FormApp {
 
   private blockUnanswered(form: CompiledForm): boolean {
     const unanswered = unansweredFields(form.spec, this.current(), this.commented())
+
     if (unanswered.length === 0) {
       return false
     }
+
     this.error = this.m.unanswered(unanswered.map((field) => field.label))
     this.showMissing = true
     this.refresh()
     const first = this.live.cards.find((card) => card.field.id === unanswered[0]?.id)
     focusControl(first?.element)
+
     return true
   }
 
   private answer(action: Action): Promise<void> {
     const form = this.form
+
     if (form === undefined) {
       return Promise.resolve()
     }
+
     const answered = this.answeredNow()
+
     if (action === "submit" && this.blockUnanswered(form)) {
       return Promise.resolve()
     }
+
     return this.whileBusy(async (bridge) => {
       const result = await bridge.callTool("form_answer", {
         formKey: form.key,
@@ -564,6 +602,7 @@ export class FormApp {
             }
           : {})
       })
+
       if (result.isError === true) {
         this.error = resultText(result)
       }
@@ -572,10 +611,13 @@ export class FormApp {
 
   private answeredNow(): Answered {
     const form = this.form
+
     if (form === undefined) {
       return { values: this.values }
     }
+
     const values = answerValues(form.spec, this.current())
+
     return { values, comments: commentsFor(form.spec, values, this.comments) }
   }
 
@@ -606,11 +648,13 @@ export class FormApp {
       class: "comment-input",
       "aria-label": this.m.commentOf(field.label)
     })
+
     input.value = this.comments[field.id] ?? ""
     on(input, "input", () => {
       this.comments[field.id] = input.value
       this.refresh()
     })
+
     const open = h("button", {
       type: "button",
       class: "head-action comment-open",
@@ -618,17 +662,21 @@ export class FormApp {
       "aria-label": this.m.commentOf(field.label),
       "aria-expanded": "false"
     })
+
     open.innerHTML = commentIcon
     on(open, "click", () => {
       if (this.commenting.has(field.id)) {
         this.commenting.delete(field.id)
         this.refresh()
+
         return
       }
+
       this.commenting.add(field.id)
       this.refresh()
       input.focus()
     })
+
     const presets = (this.presets ?? this.m.commentPresets).map((preset) =>
       on(h("button", { type: "button", class: "preset" }, preset), "click", () => {
         input.value = appendPreset(input.value, preset)
@@ -636,6 +684,7 @@ export class FormApp {
         input.focus()
       })
     )
+
     return {
       open,
       box: h(
@@ -668,9 +717,11 @@ export class FormApp {
     this.keepFocus = false
     this.root.classList.remove("motion")
     this.root.replaceChildren(this.formView())
+
     if (hadFocus) {
       this.root.querySelector<HTMLElement>("[data-focus]")?.focus()
     }
+
     requestAnimationFrame(() => this.root.classList.add("motion"))
     this.applyFolds()
     this.refresh()
@@ -678,12 +729,15 @@ export class FormApp {
 
   private formView(): HTMLElement {
     const form = this.form
+
     if (form === undefined) {
       return h("p", { class: "notice", role: "status" }, this.m.waiting)
     }
+
     const spec = form.spec
     this.followUps = followUpsOf(spec)
     const titleId = uid("title")
+
     const element = h(
       "form",
       { class: "card", "aria-labelledby": titleId, novalidate: true },
@@ -698,6 +752,7 @@ export class FormApp {
       this.noteView(),
       this.answerFooter()
     )
+
     this.live.form = element
     on(element, "submit", (event) => {
       event.preventDefault()
@@ -706,12 +761,14 @@ export class FormApp {
       if (event.isComposing) {
         return
       }
+
       if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
         event.preventDefault()
         event.target?.dispatchEvent(new Event("change"))
         void this.answer("submit")
       }
     })
+
     return element
   }
 
@@ -721,28 +778,35 @@ export class FormApp {
       { class: "fields" },
       displayOrder(spec).map((field) => this.card(field))
     )
+
     this.live.fields = element
     const sources = [...this.followUps.keys()].map((id) => this.depthOf(id))
+
     if (sources.length > 0) {
       this.live.canvas = branchCanvas()
       element.classList.add("branching")
       element.style.setProperty("--branch-gutter", `${gutterFor(Math.max(...sources))}px`)
       element.append(this.live.canvas)
     }
+
     this.resized.observe(element)
+
     for (const card of element.querySelectorAll(":scope > .q")) {
       this.resized.observe(card)
     }
+
     return element
   }
 
   private depthOf(id: string): number {
     const field = this.form?.spec.fields.find((item) => item.id === id)
+
     return field?.when === undefined ? 0 : 1 + this.depthOf(field.when.field)
   }
 
   private sourceOf(field: Field): ChoiceField | SearchChoiceField | undefined {
     const source = this.form?.spec.fields.find((item) => item.id === field.when?.field)
+
     return source?.type === "choice" || source?.type === "searchChoice" ? source : undefined
   }
 
@@ -750,25 +814,30 @@ export class FormApp {
     if (field.when === undefined) {
       return null
     }
+
     const chip = h("span", { class: "reveal-chip", "aria-hidden": "true" })
     const reason = h("span", { class: "visually-hidden", id: uid("reason") })
     this.live.reveals.set(field.id, { chip, reason })
     element.setAttribute("aria-describedby", [element.getAttribute("aria-describedby"), reason.id].filter((id) => id !== null).join(" "))
     element.append(reason)
+
     const enter = () => {
       this.hot = field.id
       this.drawBranches()
     }
+
     const leave = () => {
       if (this.hot === field.id && !element.matches(":hover") && !element.contains(document.activeElement)) {
         this.hot = undefined
         this.drawBranches()
       }
     }
+
     on(element, "mouseenter", enter)
     on(element, "focusin", enter)
     on(element, "mouseleave", leave)
     on(element, "focusout", () => requestAnimationFrame(leave))
+
     return chip
   }
 
@@ -778,6 +847,7 @@ export class FormApp {
     const groupId = uid("group")
     const answer = h("span", { class: "q-answer", id: uid("answer") })
     const comment = this.commentView(field)
+
     const toggle = hasDetails(field)
       ? h(
           "button",
@@ -785,11 +855,13 @@ export class FormApp {
           this.m.details
         )
       : null
+
     const back = picks(field) ? null : h("button", { type: "button", class: "link", hidden: true }, this.m.backToRecommended)
     const recommended = this.initialText(field)
     const rec = picks(field) || recommended === undefined ? null : recView(field, this.m.recommended, recommended, back, uid("rec"))
     const control = this.control(field, labelId, [answer.id, rec?.id].filter((id) => id !== undefined && id !== "").join(" "))
     const unselect = this.live.unselects.get(field.id) ?? null
+
     const element = h(
       "div",
       { class: "q", role: "group", "aria-labelledby": labelId, "aria-describedby": descId },
@@ -803,23 +875,29 @@ export class FormApp {
       h("div", { class: picks(field) ? "q-group choices" : "q-group", id: groupId }, control, rec),
       comment.box
     )
+
     const chip = this.revealView(field, element)
     const label = element.querySelector(".q-label")
+
     if (chip !== null && label !== null) {
       const title = h("span", { class: "q-title" })
       label.replaceWith(title)
       title.append(label, chip)
     }
+
     this.live.cards.push({ field, element, toggle, answer, back, rec, comment: comment.box, open: comment.open })
+
     if (back !== null) {
       on(back, "click", () => {
         this.live.setters.get(field.id)?.(this.initial[field.id] as FieldValue)
         focusControl(element)
       })
     }
+
     if (toggle !== null) {
       on(toggle, "click", () => this.setFolded(field.id, !this.folded.has(field.id)))
     }
+
     return element
   }
 
@@ -853,10 +931,13 @@ export class FormApp {
     let pair: readonly [number, number] | undefined = Array.isArray(current) ? [Number(current[0]), Number(current[1])] : undefined
     const text = (next: number) => `${field.prefix ?? ""}${formatNumber(next)}${field.suffix ?? ""}`
     const { slider, inputs, fields } = rangeParts(field, labelId, describedBy, pair, this.m)
+
     const spoken = () => {
       slider.format = (next: number) => (pair === undefined ? this.m.notAnswered : text(next))
+
       for (const [index, input] of inputs.entries()) {
         const bound = pair?.[index]
+
         if (bound === undefined) {
           input.removeAttribute("aria-valuenow")
           input.setAttribute("aria-valuetext", this.m.notAnswered)
@@ -866,28 +947,38 @@ export class FormApp {
         }
       }
     }
+
     spoken()
+
     const apply = (next: readonly [number, number], from: "slider" | "input") => {
       pair = next
       slider.classList.remove("unset")
+
       if (from === "input") {
         slider.value = [...next]
       }
+
       for (const [index, item] of fields.entries()) {
         const bound = next[index === 0 ? 0 : 1]
+
         if (item.value !== bound) {
           item.value = bound
         }
       }
+
       spoken()
       this.setValue(field.id, next)
     }
+
     const clamp = (next: number) => Math.min(field.max, Math.max(field.min, next))
+
     const withBound = (index: number, next: number): readonly [number, number] => {
       const base = pair ?? [field.min, field.max]
       const bound = clamp(next)
+
       return index === 0 ? [Math.min(bound, base[1]), base[1]] : [base[0], Math.max(bound, base[0])]
     }
+
     onValue<ReadonlyArray<number>>(slider, "valuechange", (next) => apply([Number(next[0]), Number(next[1])], "slider"))
     fields.forEach((item, index) => {
       onValue<number | null>(item, "valuecommit", (next) => {
@@ -906,6 +997,7 @@ export class FormApp {
         apply([Number(next[0]), Number(next[1])], "input")
       }
     })
+
     return h(
       "div",
       { class: "range" },
@@ -943,14 +1035,17 @@ export class FormApp {
       render: draw
     })
     let rankedNow: ReadonlyArray<string> = Array.isArray(current) ? current : []
+
     const apply = (next: ReadonlyArray<string>) => {
       rankedNow = next
+
       if (next.length >= min) {
         this.setValue(field.id, [...next])
       } else {
         this.unset(field.id)
       }
     }
+
     root.lists = split(Array.isArray(current) ? current : [])
     root.addEventListener("listschange", (event) => {
       const lists = (event as CustomEvent<{ readonly value: RankingLists }>).detail.value
@@ -964,14 +1059,17 @@ export class FormApp {
       draw(lists)
       apply(lists.ranked)
     })
+
     const reset = on(h("button", { type: "button", class: "link reset" }, this.m.reset), "click", () => {
       this.live.setters.get(field.id)?.(field.default ?? [])
     })
+
     const initial = field.default ?? []
     this.live.resets.set(field.id, {
       element: reset,
       changed: () => rankedNow.length !== initial.length || rankedNow.some((value, index) => value !== initial[index])
     })
+
     return h(
       "div",
       { class: "ranking-box" },
@@ -983,6 +1081,7 @@ export class FormApp {
 
   private rankingItem(option: RankingField["options"][number], hintId: string, describedBy: string): HTMLElement {
     const headId = uid("option")
+
     return h(
       "af-ranking-item",
       {
@@ -1006,6 +1105,7 @@ export class FormApp {
 
   private listView(field: TextListField, labelId: string, describedBy: string): HTMLElement {
     const current = this.values[field.id]
+
     const control = listControl({
       items: Array.isArray(current) ? current : [],
       labelId,
@@ -1014,7 +1114,9 @@ export class FormApp {
       m: this.m,
       onChange: (items) => this.setValue(field.id, [...items])
     })
+
     this.live.setters.set(field.id, (next) => control.set(Array.isArray(next) ? next : []))
+
     return control.element
   }
 
@@ -1022,6 +1124,7 @@ export class FormApp {
     const current = this.values[field.id]
     const input = h("input", { class: "date-text", "aria-labelledby": labelId, "aria-describedby": describedBy, autocomplete: "off" })
     const content = h("ui-date-picker-content", { hidden: true, class: "calendar-popup" })
+
     const picker = h(
       "ui-date-picker",
       {
@@ -1040,9 +1143,11 @@ export class FormApp {
       ),
       content
     )
+
     new MutationObserver(() => plainCalendarText(content)).observe(content, { subtree: true, childList: true, characterData: true })
     picker.addEventListener("valuechange", (event) => {
       const next = (event as CustomEvent<{ readonly value: unknown }>).detail.value
+
       if (typeof next === "string") {
         this.setValue(field.id, next)
       } else {
@@ -1053,11 +1158,13 @@ export class FormApp {
       ;(picker as HTMLElement & { value: string | null }).value = String(next)
       this.setValue(field.id, String(next))
     })
+
     return picker
   }
 
   private timeView(field: TimeField, labelId: string, describedBy: string): HTMLElement {
     const current = this.values[field.id]
+
     const time = h("ui-time-input", {
       class: "time-input",
       min: field.min,
@@ -1068,24 +1175,31 @@ export class FormApp {
       "aria-labelledby": labelId,
       "aria-describedby": describedBy
     }) as HTMLElement & { value: string | null }
+
     time.addEventListener("valuechange", (event) => {
       const next = (event as CustomEvent<{ readonly value: unknown }>).detail.value
+
       if (typeof next !== "string") {
         this.unset(field.id)
+
         return
       }
+
       const snapped = snapTime(next.slice(0, 5), field)
+
       if (snapped !== next.slice(0, 5)) {
         queueMicrotask(() => {
           time.value = snapped
         })
       }
+
       this.setValue(field.id, snapped)
     })
     this.live.setters.set(field.id, (next) => {
       time.value = String(next)
       this.setValue(field.id, String(next))
     })
+
     return time
   }
 
@@ -1093,18 +1207,21 @@ export class FormApp {
     const multiple = isMultiple(field)
     const current = this.values[field.id]
     const selected = Array.isArray(current) ? [...current] : typeof current === "string" ? [current] : []
+
     const tree = h("ui-tree", {
       class: "tree",
       "aria-labelledby": labelId,
       "aria-describedby": describedBy === "" ? undefined : describedBy,
       "expand-on-press": "false"
     })
+
     const rows = treeRows(field.nodes, multiple)
     tree.append(...rows.map(({ row }) => row))
     foldTreeRows(tree, rows)
     new MutationObserver(() => foldTreeRows(tree, rows)).observe(tree, { subtree: true, attributeFilter: ["aria-expanded"] })
     tree.items = treeData(field.nodes)
     tree.defaultExpanded = [...treeAncestors(field.nodes, selected)]
+
     if (multiple) {
       tree.mode = "none"
       tree.checkable = true
@@ -1128,6 +1245,7 @@ export class FormApp {
         }
       })
     }
+
     this.live.setters.set(field.id, (next) => {
       if (Array.isArray(next)) {
         tree.api?.setChecked([...next])
@@ -1135,9 +1253,11 @@ export class FormApp {
         tree.api?.setValue(String(next))
       }
     })
+
     if (multiple) {
       return tree
     }
+
     const unselect = on(
       h("button", { type: "button", class: "link unselect", "aria-label": this.m.clearOf(field.label) }, this.m.clear),
       "click",
@@ -1149,7 +1269,9 @@ export class FormApp {
         unselect.closest(".q")?.querySelector<HTMLElement>(":scope > .q-comment textarea")?.focus()
       }
     )
+
     this.live.unselects.set(field.id, unselect)
+
     return tree
   }
 
@@ -1159,6 +1281,7 @@ export class FormApp {
     } else {
       this.folded.delete(id)
     }
+
     this.applyFolds()
   }
 
@@ -1181,9 +1304,11 @@ export class FormApp {
       input.value = String(next)
       typed()
     })
+
     if (field.multiline === true) {
       return h("ui-textarea", {}, input)
     }
+
     return h(
       "ui-input-group",
       { class: "text-group" },
@@ -1197,6 +1322,7 @@ export class FormApp {
     const value = Number(this.values[field.id] ?? field.min)
     const text = (next: number) => `${field.prefix ?? ""}${formatNumber(next)}${field.suffix ?? ""}`
     const thumb = h("ui-slider-thumb", { "aria-labelledby": labelId, "aria-describedby": describedBy })
+
     const slider = h(
       "ui-slider",
       {
@@ -1209,6 +1335,7 @@ export class FormApp {
       },
       h("ui-slider-control", {}, h("ui-slider-track", {}, h("ui-slider-indicator"), thumb))
     )
+
     const input = h("input", {
       class: "exact",
       inputmode: "decimal",
@@ -1218,9 +1345,12 @@ export class FormApp {
       "aria-label": [field.label, field.prefix, field.suffix].filter((part) => part !== undefined).join(" "),
       "aria-describedby": describedBy
     })
+
     const exact = numberInput(field, field.label, input, unset ? undefined : value, this.m)
+
     const spoken = (next: number | null) => {
       slider.format = () => (next === null ? this.m.notAnswered : text(next))
+
       if (next === null) {
         input.removeAttribute("aria-valuenow")
         input.setAttribute("aria-valuetext", this.m.notAnswered)
@@ -1229,18 +1359,22 @@ export class FormApp {
         input.setAttribute("aria-valuetext", text(next))
       }
     }
+
     spoken(unset ? null : value)
+
     const show = (next: number) => {
       slider.classList.remove("unset")
       spoken(next)
       this.setValue(field.id, next)
     }
+
     const update = (next: number) => {
       const clamped = Math.min(field.max, Math.max(field.min, next))
       slider.value = clamped
       exact.value = clamped
       show(clamped)
     }
+
     onValue<number>(slider, "valuechange", (next) => {
       exact.value = next
       show(next)
@@ -1261,6 +1395,7 @@ export class FormApp {
         update(next)
       }
     })
+
     return h("div", { class: "row" }, slider, exact, affix(field.suffix))
   }
 
@@ -1271,16 +1406,20 @@ export class FormApp {
     const rows = new Map<string, { readonly row: HTMLElement; readonly control: HTMLElement }>()
     this.live.optionRows.set(field.id, rows)
     const followUps = this.followUps.get(field.id) ?? []
+
     const options = field.options.map((option) => {
       const headId = uid("option")
       const textIds = [uid("summary"), uid("details"), uid("why")] as const
       const isRecommended = recommended.includes(option.value)
+
       const why =
         isRecommended && (field.reason !== undefined || field.reasonDetails !== undefined)
           ? recView(field, this.m.whyRecommended, undefined, null, textIds[2])
           : null
+
       const reveals = followUps.filter((followUp) => followUp.when?.anyOf.includes(option.value) === true).length
       const more = reveals === 0 ? null : h("span", { class: "visually-hidden", id: uid("reveals") }, this.m.revealsMore(reveals, multiple))
+
       const input = choiceControl(multiple, option.value, headId, [
         option.description === undefined ? undefined : textIds[0],
         option.details === undefined ? undefined : textIds[1],
@@ -1288,13 +1427,17 @@ export class FormApp {
         more?.id,
         describedBy
       ])
+
       const row = optionRow(input, option, [headId, ...textIds], isRecommended ? this.m.recommended : undefined, why)
+
       if (more !== null) {
         row.querySelector(".option-text")?.append(more)
         rows.set(option.value, { row, control: input })
       }
+
       return row
     })
+
     const unselect = multiple
       ? null
       : on(
@@ -1308,9 +1451,11 @@ export class FormApp {
             group.closest(".q")?.querySelector<HTMLElement>(":scope > .q-comment textarea")?.focus()
           }
         )
+
     if (unselect !== null) {
       this.live.unselects.set(field.id, unselect)
     }
+
     const group = h(
       multiple ? "ui-checkbox-group" : "ui-radio-group",
       {
@@ -1319,6 +1464,7 @@ export class FormApp {
       },
       options
     )
+
     group.defaultValue = multiple ? (Array.isArray(current) ? [...current] : []) : typeof current === "string" ? current : null
     onValue<string | ReadonlyArray<string> | null>(group, "valuechange", (next) => {
       if (multiple) {
@@ -1330,6 +1476,7 @@ export class FormApp {
     this.live.setters.set(field.id, (next) => {
       group.value = Array.isArray(next) ? [...next] : (next as string)
     })
+
     return group
   }
 
@@ -1342,20 +1489,25 @@ export class FormApp {
     const picked = h("p", { class: "picked" })
     const rows = [...group.querySelectorAll<HTMLElement>(":scope > label.option")]
     const total = rows.length
+
     const apply = () => {
       const query = filter.value.trim().toLowerCase()
       let shown = 0
+
       for (const row of rows) {
         const text =
           (row.querySelector(".option-head")?.textContent ?? "") + " " + (row.querySelector(".option-summary")?.textContent ?? "")
+
         const hit = query === "" || text.toLowerCase().includes(query)
         row.hidden = !hit
         row.querySelector<HTMLElement>("ui-radio, ui-checkbox")?.toggleAttribute("disabled", !hit)
         shown += hit ? 1 : 0
       }
+
       count.textContent = `${shown} / ${total}`
       empty.hidden = shown > 0
     }
+
     on(filter, "input", () => {
       apply()
       this.drawBranches()
@@ -1372,6 +1524,7 @@ export class FormApp {
     })
     this.live.pickedLists.set(field.id, { element: picked, field })
     apply()
+
     return h("div", { class: "search-choice" }, h("div", { class: "filter-row" }, h("ui-input", {}, filter), count), group, empty, picked)
   }
 
@@ -1382,18 +1535,21 @@ export class FormApp {
       if (input.value.length > maxNoteLength) {
         input.value = input.value.slice(0, maxNoteLength).replace(/[\uD800-\uDBFF]$/, "")
       }
+
       this.note = input.value
     })
     const element = collapsible("note", this.noteOpen, this.m.note, h("p", { class: "q-desc", id: hintId }, this.m.noteHint), input)
     element.addEventListener("openchange", (event) => {
       this.noteOpen = (event as CustomEvent<{ readonly value: boolean }>).detail.value
     })
+
     return element
   }
 
   private computedView(): HTMLElement {
     const element = h("section", { class: "computed", "aria-live": "polite", "aria-label": this.m.results })
     this.live.computed = element
+
     return element
   }
 
@@ -1402,6 +1558,7 @@ export class FormApp {
     this.live.primary = primary
     const status = h("span", { class: "status", role: "status" })
     this.live.status = status
+
     return h("footer", { class: "actions" }, ...before, status, ...after, h("ui-button", {}, on(primary, "click", onPrimary)))
   }
 
@@ -1424,14 +1581,17 @@ export class FormApp {
   private remainingView(): HTMLElement {
     const element = on(h("button", { type: "button", class: "remaining", hidden: true }), "click", () => this.focusNextUnanswered())
     this.live.remaining = element
+
     return h("ui-button", {}, element)
   }
 
   private focusNextUnanswered(): void {
     const form = this.form
+
     if (form === undefined) {
       return
     }
+
     const missing = new Set(unansweredFields(form.spec, this.current(), this.commented()).map((field) => field.id))
     const cards = this.live.cards.filter((card) => missing.has(card.field.id))
     const from = this.live.cards.findIndex((card) => card.field.id === this.jumped)
@@ -1443,33 +1603,43 @@ export class FormApp {
   private refreshShown(form: CompiledForm): void {
     const shown = new Set(activeFields(form.spec, this.current()).map((field) => field.id))
     const focused = this.live.cards.find((card) => card.element.contains(document.activeElement))
+
     for (const card of this.live.cards) {
       card.element.hidden = !shown.has(card.field.id)
     }
+
     if (focused?.element.hidden !== true) {
       return
     }
+
     const owner = (field: Field): Field | undefined => {
       const source = form.spec.fields.find((item) => item.id === field.when?.field)
+
       return source === undefined || shown.has(source.id) ? source : owner(source)
     }
+
     const target = owner(focused.field)
     focusControl(this.live.cards.find((card) => card.field.id === target?.id)?.element)
   }
 
   private refreshReveals(form: CompiledForm): void {
     const current = this.current()
+
     for (const card of this.live.cards) {
       const reveal = this.live.reveals.get(card.field.id)
       const source = this.sourceOf(card.field)
+
       if (reveal === undefined || source === undefined || card.element.hidden) {
         continue
       }
+
       const value = current[source.id]
+
       const answers = source.options
         .filter((option) => card.field.when?.anyOf.includes(option.value) === true)
         .filter((option) => (Array.isArray(value) ? value.includes(option.value) : value === option.value))
         .map((option) => option.label)
+
       const checkbox = isMultiple(source)
       reveal.chip.replaceChildren(
         h("span", { class: checkbox ? "reveal-mark check" : "reveal-mark" }),
@@ -1477,9 +1647,11 @@ export class FormApp {
       )
       reveal.reason.textContent = this.m.revealedBy(source.label, answers, checkbox)
     }
+
     if (this.hot !== undefined && !new Set(activeFields(form.spec, current).map((field) => field.id)).has(this.hot)) {
       this.hot = undefined
     }
+
     this.drawBranches()
   }
 
@@ -1487,20 +1659,26 @@ export class FormApp {
     const form = this.form
     const container = this.live.fields
     const canvas = this.live.canvas
+
     if (form === undefined || container === undefined || canvas === undefined || !container.isConnected) {
       return
     }
+
     const current = this.current()
     const cards = new Map(this.live.cards.map((card) => [card.field.id, card.element]))
     const visible = (id: string) => cards.get(id)?.hidden === false
     const labelOf = (id: string) => cards.get(id)?.querySelector<HTMLElement>(".q-label") ?? undefined
+
     const lanes = [...this.followUps].flatMap(([id, followUps]): ReadonlyArray<BranchLane> => {
       const anchor = labelOf(id)
       const rows = this.live.optionRows.get(id)
+
       if (!visible(id) || anchor === undefined || rows === undefined) {
         return []
       }
+
       const value = current[id]
+
       return [
         {
           depth: this.depthOf(id),
@@ -1514,6 +1692,7 @@ export class FormApp {
           followUps: followUps.flatMap((followUp) => {
             const card = cards.get(followUp.id)
             const label = labelOf(followUp.id)
+
             return card === undefined || label === undefined || !visible(followUp.id)
               ? []
               : [{ id: followUp.id, card, label, anyOf: followUp.when?.anyOf ?? [] }]
@@ -1521,14 +1700,17 @@ export class FormApp {
         }
       ]
     })
+
     drawBranches(container, canvas, lanes, this.hot)
   }
 
   private refreshRemaining(count: number): void {
     const button = this.live.remaining
+
     if (button === undefined) {
       return
     }
+
     button.hidden = count === 0
     button.textContent = this.m.remaining(count)
     button.title = this.m.nextUnanswered
@@ -1551,13 +1733,16 @@ export class FormApp {
   private refreshRecommended(card: (typeof this.live.cards)[number], unset: boolean, changed: boolean): boolean {
     const asRecommended = !picks(card.field) && card.field.default !== undefined && !changed && !unset
     const hide = asRecommended && !reasoned(card.field)
+
     if (card.rec !== null && card.rec.hidden !== hide) {
       card.rec.hidden = hide
       describeVisible(card.element, card.element.classList.contains("folded"))
     }
+
     if (card.back !== null) {
       card.back.hidden = !changed
     }
+
     return asRecommended
   }
 
@@ -1565,10 +1750,12 @@ export class FormApp {
     if (this.form === undefined) {
       return
     }
+
     const current = this.current()
     const sinceRecommended = changedFields(this.form.spec, this.initial, current)
     const missing = new Set(unansweredFields(this.form.spec, current, this.commented()).map((field) => field.id))
     this.refreshRemaining(missing.size)
+
     for (const card of this.live.cards) {
       const unanswered = missing.has(card.field.id)
       const unset = current[card.field.id] === undefined
@@ -1582,9 +1769,11 @@ export class FormApp {
   private refreshComment(field: Field, element: HTMLElement, button: HTMLElement, unset: boolean): void {
     const open = this.commenting.has(field.id)
     const input = element.querySelector("textarea")
+
     if (input === null) {
       return
     }
+
     button.setAttribute("aria-expanded", String(open))
     button.classList.toggle("has-comment", (this.comments[field.id] ?? "").trim() !== "")
     element.hidden = !open
@@ -1602,18 +1791,22 @@ export class FormApp {
   private refreshComputed(form: CompiledForm): void {
     const values = computeValues(form, this.current())
     const container = this.live.computed
+
     if (container === undefined) {
       return
     }
+
     for (const item of form.spec.computed ?? []) {
       const text = describeComputed(item, values[item.id], this.m)
       let value = container.querySelector<HTMLElement>(`[data-metric="${item.id}"]`)
+
       if (value === null) {
         value = h("span", { class: "metric-value", "data-metric": item.id })
         container.append(
           h("div", { class: item.primary === true ? "metric primary" : "metric" }, h("span", { class: "metric-label" }, item.label), value)
         )
       }
+
       if (value.textContent !== text) {
         value.textContent = text
       }
@@ -1624,37 +1817,46 @@ export class FormApp {
     if (this.error !== undefined) {
       return this.error
     }
+
     return this.busy ? this.m.sending : ""
   }
 
   private refresh(): void {
     const form = this.form
+
     if (form === undefined) {
       return
     }
+
     for (const [id, unselect] of this.live.unselects) {
       unselect.hidden = this.values[id] === undefined
     }
+
     for (const [id, picked] of this.live.pickedLists) {
       const value = this.values[id]
       const chosen = picked.field.options.filter((option) => (Array.isArray(value) ? value.includes(option.value) : value === option.value))
       picked.element.textContent =
         this.m.picked + (chosen.length === 0 ? this.m.none : chosen.map((option) => option.label).join(this.m.listSeparator))
     }
+
     for (const reset of this.live.resets.values()) {
       reset.element.hidden = !reset.changed()
     }
+
     this.refreshShown(form)
     this.refreshCards()
     this.refreshReveals(form)
     this.refreshComputed(form)
+
     if (this.live.status !== undefined) {
       this.live.status.textContent = this.statusText()
       this.live.status.classList.toggle("error", this.error !== undefined)
     }
+
     if (this.live.form !== undefined) {
       this.live.form.inert = this.busy
     }
+
     if (this.live.primary !== undefined) {
       this.live.primary.disabled = this.busy
     }

@@ -15,12 +15,14 @@ export const invokeForm = async (session: Session, title = "Ask User Form: Invok
   await runCommand(session.window, title)
   const frame = await formFrame(session.window, previous)
   const marker = `result ${index} `
+
   return {
     frame,
     result: () =>
       until(
         async () => {
           const line = (await session.events()).find((entry) => entry.includes(marker))
+
           return line === undefined ? null : (JSON.parse(line.slice(line.indexOf(marker) + marker.length)) as string)
         },
         `the tool call ${index} settles`,
@@ -35,5 +37,6 @@ export const cancelForm = async (session: Session, testInfo: TestInfo): Promise<
   if (testInfo.status !== testInfo.expectedStatus) {
     await attachDiagnostics(session, testInfo)
   }
+
   await runCommand(session.window, "Ask User Form: Cancel acceptance form")
 }

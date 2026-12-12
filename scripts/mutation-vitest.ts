@@ -23,6 +23,7 @@ export const withMutationVitest = async (settings: MutatorSettings, body: (vites
     { watch: false, run: true, ...(settings.vitestConfig === undefined ? {} : { config: settings.vitestConfig }) },
     { logLevel: "silent" }
   )
+
   try {
     process.stdout.write(await body(vitest))
   } finally {

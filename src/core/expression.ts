@@ -9,6 +9,7 @@ export type Expr =
   | { readonly kind: "call"; readonly name: FunctionName; readonly args: ReadonlyArray<Expr> }
 
 type BinaryOp = "+" | "-" | "*" | "/" | "%" | "<" | "<=" | ">" | ">=" | "==" | "!=" | "&&" | "||"
+
 type FunctionName = "min" | "max" | "abs" | "floor" | "ceil" | "round"
 
 interface ParseError {
@@ -45,23 +46,29 @@ type Scanned = { readonly token: Token; readonly length: number } | undefined
 
 const matching = (pattern: RegExp, source: string, at: number, make: (text: string) => Token): Scanned => {
   const match = pattern.exec(source.slice(at))
+
   return match === null ? undefined : { token: make(match[0]), length: match[0].length }
 }
 
 const scanString = (source: string, at: number): Scanned => {
   const quote = source.charAt(at)
+
   if (quote !== '"' && quote !== "'") {
     return undefined
   }
+
   const end = source.indexOf(quote, at + 1)
+
   if (end === -1) {
     fail("文字列が閉じられていません", at)
   }
+
   return { token: { kind: "string", value: source.slice(at + 1, end), position: at }, length: end + 1 - at }
 }
 
 const scanOperator = (source: string, at: number): Scanned => {
   const op = operators.find((candidate) => source.startsWith(candidate, at))
+
   return op === undefined ? undefined : { token: { kind: "op", value: op, position: at }, length: op.length }
 }
 
@@ -76,28 +83,34 @@ const scanners: ReadonlyArray<(source: string, at: number) => Scanned> = [
 const scan = (source: string, at: number): Scanned => {
   for (const scanner of scanners) {
     const scanned = scanner(source, at)
+
     if (scanned !== undefined) {
       return scanned
     }
   }
+
   return fail(`使えない文字「${source.charAt(at)}」があります`, at)
 }
 
 const tokenize = (source: string): ReadonlyArray<Token> => {
   const tokens: Array<Token> = []
   let i = 0
+
   while (i < source.length) {
     if (/\s/.test(source.charAt(i))) {
       i++
     } else {
       const scanned = scan(source, i)
+
       if (scanned !== undefined) {
         tokens.push(scanned.token)
         i += scanned.length
       }
     }
   }
+
   tokens.push({ kind: "end", position: source.length })
+
   return tokens
 }
 
@@ -112,9 +125,11 @@ class Parser {
   parse(): Expr {
     const expr = this.conditional()
     const next = this.peek()
+
     if (next.kind !== "end") {
       fail("式の後に余分な字句があります", next.position)
     }
+
     return expr
   }
 
@@ -125,16 +140,19 @@ class Parser {
   private advance(): Token {
     const token = this.peek()
     this.index++
+
     return token
   }
 
   private isOp(value: string): boolean {
     const token = this.peek()
+
     return token.kind === "op" && token.value === value
   }
 
   private expectOp(value: string): void {
     const token = this.advance()
+
     if (token.kind !== "op" || token.value !== value) {
       fail(`「${value}」が必要です`, token.position)
     }
@@ -142,24 +160,30 @@ class Parser {
 
   private conditional(): Expr {
     const test = this.or()
+
     if (!this.isOp("?")) {
       return test
     }
+
     this.advance()
     const whenTrue = this.conditional()
     this.expectOp(":")
     const whenFalse = this.conditional()
+
     return { kind: "conditional", test, whenTrue, whenFalse }
   }
 
   private binaryLevel(next: () => Expr, ops: ReadonlyArray<BinaryOp>): Expr {
     let left = next()
+
     for (;;) {
       const token = this.peek()
       const op = token.kind === "op" ? ops.find((candidate) => candidate === token.value) : undefined
+
       if (op === undefined) {
         return left
       }
+
       this.advance()
       left = { kind: "binary", op, left, right: next() }
     }
@@ -193,13 +217,16 @@ class Parser {
     if (this.isOp("-") || this.isOp("!")) {
       const token = this.advance()
       const op = token.kind === "op" && token.value === "!" ? "!" : "-"
+
       return { kind: "unary", op, operand: this.unary() }
     }
+
     return this.primary()
   }
 
   private primary(): Expr {
     const token = this.advance()
+
     switch (token.kind) {
       case "number":
         return { kind: "literal", value: token.value }
@@ -211,8 +238,10 @@ class Parser {
         if (token.value === "(") {
           const inner = this.conditional()
           this.expectOp(")")
+
           return inner
         }
+
         return fail(`「${token.value}」はここに置けません`, token.position)
       case "end":
         return fail("式が途中で終わっています", token.position)
@@ -223,22 +252,29 @@ class Parser {
     if (name === "true" || name === "false") {
       return { kind: "literal", value: name === "true" }
     }
+
     if (!this.isOp("(")) {
       return { kind: "ref", name }
     }
+
     if (!functionNames.has(name)) {
       fail(`関数「${name}」は使えません`, position)
     }
+
     this.advance()
     const args: Array<Expr> = []
+
     if (!this.isOp(")")) {
       args.push(this.conditional())
+
       while (this.isOp(",")) {
         this.advance()
         args.push(this.conditional())
       }
     }
+
     this.expectOp(")")
+
     return { kind: "call", name: name as FunctionName, args }
   }
 }
@@ -250,6 +286,7 @@ export const parse = (source: string): ParseResult => {
     if (error instanceof Failure) {
       return { ok: false, error: error.detail }
     }
+
     throw error
   }
 }
@@ -298,12 +335,15 @@ const compare = (op: BinaryOp, a: Value, b: Value): boolean | undefined => {
   if (op === "==") {
     return a === b
   }
+
   if (op === "!=") {
     return a !== b
   }
+
   if (typeof a !== "number" || typeof b !== "number") {
     return undefined
   }
+
   switch (op) {
     case "<":
       return a < b
@@ -326,10 +366,13 @@ const unaryFunctions: Readonly<Record<"abs" | "floor" | "ceil", (x: number) => n
 
 const round = (args: ReadonlyArray<number>): number | undefined => {
   const [value, digits = 0] = args
+
   if (value === undefined || args.length > 2) {
     return undefined
   }
+
   const factor = 10 ** digits
+
   return finite(Math.round(value * factor) / factor)
 }
 
@@ -337,10 +380,13 @@ const callFunction = (name: FunctionName, args: ReadonlyArray<number>): number |
   if (name === "min" || name === "max") {
     return args.length === 0 ? undefined : Math[name](...args)
   }
+
   if (name === "round") {
     return round(args)
   }
+
   const [value] = args
+
   return args.length === 1 && value !== undefined ? unaryFunctions[name](value) : undefined
 }
 
@@ -348,22 +394,29 @@ type Of<K extends Expr["kind"]> = Extract<Expr, { readonly kind: K }>
 
 const evaluateUnary = (expr: Of<"unary">, scope: Scope): Value | undefined => {
   const operand = evaluate(expr.operand, scope)
+
   if (expr.op === "!") {
     return typeof operand === "boolean" ? !operand : undefined
   }
+
   const n = numeric(operand)
+
   return n === undefined ? undefined : -n
 }
 
 const evaluateLogical = (expr: Of<"binary">, scope: Scope): Value | undefined => {
   const left = evaluate(expr.left, scope)
+
   if (typeof left !== "boolean") {
     return undefined
   }
+
   if (expr.op === "&&" ? !left : left) {
     return left
   }
+
   const right = evaluate(expr.right, scope)
+
   return typeof right === "boolean" ? right : undefined
 }
 
@@ -373,27 +426,34 @@ const evaluateBinary = (expr: Of<"binary">, scope: Scope): Value | undefined => 
   if (expr.op === "&&" || expr.op === "||") {
     return evaluateLogical(expr, scope)
   }
+
   const left = evaluate(expr.left, scope)
   const right = evaluate(expr.right, scope)
+
   if (left === undefined || right === undefined) {
     return undefined
   }
+
   if (comparisons.has(expr.op)) {
     return compare(expr.op, left, right)
   }
+
   const a = numeric(left)
   const b = numeric(right)
+
   return a === undefined || b === undefined ? undefined : arithmetic(expr.op, a, b)
 }
 
 const evaluateConditional = (expr: Of<"conditional">, scope: Scope): Value | undefined => {
   const test = evaluate(expr.test, scope)
+
   return typeof test === "boolean" ? evaluate(test ? expr.whenTrue : expr.whenFalse, scope) : undefined
 }
 
 const evaluateCall = (expr: Of<"call">, scope: Scope): Value | undefined => {
   const args = expr.args.map((arg) => numeric(evaluate(arg, scope)))
   const numbers = args.filter((arg): arg is number => arg !== undefined)
+
   return numbers.length === args.length ? callFunction(expr.name, numbers) : undefined
 }
 

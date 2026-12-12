@@ -34,9 +34,11 @@ const parentOf = (pid: string): string => readOr(`/proc/${pid}/stat`).split(") "
 const descendants = (root: string): ReadonlyArray<string> => {
   const processes = listOr("/proc").filter((entry) => /^\d+$/.test(entry))
   const found = [root]
+
   for (let index = 0; index < found.length; index += 1) {
     found.push(...processes.filter((pid) => parentOf(pid) === found[index]))
   }
+
   return found.slice(1)
 }
 
@@ -51,6 +53,7 @@ const listeningInodes = (): ReadonlySet<string> =>
 
 const listeningChildren = (root: string): ReadonlyArray<string> => {
   const inodes = listeningInodes()
+
   return descendants(root).flatMap((pid) =>
     listOr(`/proc/${pid}/fd`)
       .map((fd) => /^socket:\[(\d+)\]$/.exec(linkOr(`/proc/${pid}/fd/${fd}`))?.[1])
@@ -68,12 +71,14 @@ const workbenchColors = (window: Page) =>
     const style = getComputedStyle(probe)
     const colors = { background: style.backgroundColor, text: style.color }
     probe.remove()
+
     return colors
   })
 
 const formColors = (frame: Frame) =>
   frame.locator("form.card").evaluate((card) => {
     const style = getComputedStyle(card)
+
     return { background: style.backgroundColor, text: style.color }
   })
 
@@ -86,6 +91,7 @@ const useTheme = async (window: Page, frame: Frame, theme: Theme): Promise<strin
   await expect(window.locator(".monaco-workbench")).toHaveClass(new RegExp(`(^|\\s)${themes[theme]}(\\s|$)`))
   const expected = await workbenchColors(window)
   await expect.poll(() => formColors(frame)).toEqual(expected)
+
   return expected.background
 }
 
@@ -99,9 +105,11 @@ test.afterEach(async ({ session }, testInfo) => {
 test("REQ-LOOK-001 フォームは、VS Codeのテーマを切り替えると、そのテーマの色で表示される", async ({ session }) => {
   const { frame } = await invokeForm(session, "Ask User Form: Show every question type")
   const seen = new Set<string>()
+
   for (const theme of themeNames) {
     seen.add(await useTheme(session.window, frame, theme))
   }
+
   expect(seen.size).toBe(themeNames.length)
 })
 
@@ -109,6 +117,7 @@ test("REQ-A11Y-001 どのテーマでもフォームにaxeの違反がなく、�
   const { frame } = await invokeForm(session, "Ask User Form: Show every question type")
   await expect(frame.getByRole("form", { name: /^質問の型/ })).toBeVisible()
   await expect(frame.getByRole("radio", { name: /ブラウザ/ })).toHaveAccessibleDescription(/まずは自分用のため/)
+
   for (const theme of themeNames) {
     await useTheme(session.window, frame, theme)
     expect(await axeViolations(frame), theme).toEqual([])

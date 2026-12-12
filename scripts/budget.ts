@@ -9,6 +9,7 @@ const budgets = JSON.parse(await readFile(new URL("../budgets.json", import.meta
 const results = await Promise.all(
   Object.entries(budgets.size).map(async ([file, limit]) => {
     const { size } = await stat(new URL(`../${file}`, import.meta.url))
+
     return { file, size, limit }
   })
 )

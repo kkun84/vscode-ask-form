@@ -11,14 +11,18 @@ const insideRoot = (path: string) =>
 
 export const vitestFiles = (root: string, projects: ReadonlyArray<VitestProjectFiles>): ReadonlyArray<string> => {
   const files = new Set<string>()
+
   for (const project of projects) {
     const candidates = [...(project.configFile ? [project.configFile] : []), ...project.setupFiles, ...[project.globalSetup ?? []].flat()]
+
     for (const file of candidates.filter((candidate) => isAbsolute(candidate))) {
       const path = relative(root, file)
+
       if (insideRoot(path)) {
         files.add(path.split(sep).join("/"))
       }
     }
   }
+
   return [...files].toSorted()
 }

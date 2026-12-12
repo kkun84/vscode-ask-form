@@ -67,6 +67,7 @@ for (const expression of ["42", "1 / 0"]) {
         { id: "next", label: "後続", expression: "__proto__ + 1" }
       ]
     }).pipe(Result.getOrThrow)
+
     const result = computeValues(form, initialValues(form.spec))
     const expected = { ["__proto__"]: expression === "42" ? 42 : null, next: expression === "42" ? 43 : null }
     assert.deepEqual(result, expected)
@@ -84,6 +85,7 @@ it("DES-FORM-002 桁あふれの数値リテラルとそれを参照する計算
       { id: "comparison", label: "比較", expression: "overflow > 0" }
     ]
   }).pipe(Result.getOrThrow)
+
   assert.deepEqual(computeValues(form, initialValues(form.spec)), { overflow: null, comparison: null })
 })
 
@@ -102,10 +104,12 @@ for (const id of ["true", "false"]) {
 
 it("DES-SPEC-001 予約語と一致しないidは計算式から参照できる", () => {
   const ids = ["trueValue", "false_value", "True", "False", "max"]
+
   const form = compile({
     title: "参照",
     fields: ids.map((id) => ({ type: "number", id, label: id, min: 0, max: 1, default: 0 })),
     computed: ids.map((id) => ({ id: `${id}Result`, label: id, expression: `${id} == 1 ? 1 : 0` }))
   }).pipe(Result.getOrThrow)
+
   assert.deepEqual(computeValues(form, initialValues(form.spec)), Object.fromEntries(ids.map((id) => [`${id}Result`, 0])))
 })

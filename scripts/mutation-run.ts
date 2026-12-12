@@ -11,13 +11,18 @@ export const runMutator = (args: ReadonlyArray<string>, directory: string, cwd =
     encoding: "utf8",
     env: { ...process.env, GITHUB_ACTIONS: "" }
   })
+
   const path = join(directory, "mutation.json")
+
   if (result.status !== 0 || !existsSync(path)) {
     process.stderr.write(`${result.stdout}\n${result.stderr}\n`)
+
     return { problem: `mutator ${args.slice(0, 4).join(" ")}が失敗しました。上の出力を確かめてください。` }
   }
+
   try {
     const decoded = decodeReport(JSON.parse(readFileSync(path, "utf8")))
+
     return "report" in decoded
       ? { report: decoded.report, stdout: result.stdout }
       : { problem: `${path}は想定したmutatorのレポートではありません: ${decoded.problem}` }
@@ -30,5 +35,6 @@ export const emit = (review: Review) => {
   if (review.lines.length > 0) {
     process.stdout.write(`${review.lines.join("\n")}\n`)
   }
+
   process.exitCode = review.exitCode
 }

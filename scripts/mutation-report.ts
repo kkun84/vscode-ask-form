@@ -47,6 +47,7 @@ const isObject = (value: unknown): value is JsonObject => typeof value === "obje
 
 const text = (value: JsonObject, field: string): string | undefined => {
   const found = value[field]
+
   return typeof found === "string" ? found : undefined
 }
 
@@ -56,6 +57,7 @@ const optional = <Field extends string, Value>(field: Field, value: Value | unde
 const startLine = (value: unknown): number | undefined => {
   const start = isObject(value) ? value["start"] : undefined
   const line = isObject(start) ? start["line"] : undefined
+
   return typeof line === "number" ? line : undefined
 }
 
@@ -73,6 +75,7 @@ const decodeMutant = (value: unknown): ReadonlyArray<MutantRecord> => {
   if (!isObject(value) || typeof value["id"] !== "string") {
     return []
   }
+
   return [
     {
       id: value["id"],
@@ -90,6 +93,7 @@ const decodeFinding = (value: unknown): ReadonlyArray<Finding> => {
   if (!isObject(value) || typeof value["kind"] !== "string") {
     return []
   }
+
   return [
     {
       kind: value["kind"],
@@ -104,6 +108,7 @@ const decodeFiles = (value: JsonObject): ReadonlyMap<string, ReadonlyArray<Mutan
   new Map(
     Object.entries(value).map(([file, entry]) => {
       const mutants = isObject(entry) ? entry["mutants"] : undefined
+
       return [file, Array.isArray(mutants) ? mutants.flatMap((mutant) => decodeMutant(mutant)) : []]
     })
   )
@@ -114,21 +119,27 @@ export const decodeReport = (value: unknown): DecodedReport => {
   if (!isObject(value)) {
     return { problem: "JSONのオブジェクトではありません。" }
   }
+
   if (value["schemaVersion"] !== schemaVersion) {
     return { problem: `schemaVersionが${describe(value["schemaVersion"])}。このスクリプトは${schemaVersion}だけを読みます。` }
   }
+
   const comparison = value["comparison"]
   const findings = value["findings"]
   const files = value["files"]
+
   if (comparison !== "available" && comparison !== "unavailable") {
     return { problem: `comparisonが${describe(comparison)}。` }
   }
+
   if (!Array.isArray(findings)) {
     return { problem: "findingsの配列がありません。" }
   }
+
   if (!isObject(files)) {
     return { problem: "filesのオブジェクトがありません。" }
   }
+
   return {
     report: {
       comparison,
@@ -151,6 +162,7 @@ export const formatAnnotation = (annotation: Annotation) => {
     ...(annotation.line === undefined ? [] : [`line=${annotation.line}`]),
     `title=${escapeProperty(annotation.title)}`
   ]
+
   return `::${annotation.level} ${properties.join(",")}::${escapeData(annotation.message)}`
 }
 
@@ -163,6 +175,7 @@ export const placeMutant = (report: MutationReport, key: string) => {
   const found = [...report.files]
     .flatMap(([file, mutants]) => mutants.filter((mutant) => mutant.id === key).map((mutant) => ({ file, mutant })))
     .at(0)
+
   return {
     change: found?.mutant.mutatorName === undefined ? "" : `(${found.mutant.mutatorName}で${found.mutant.replacement ?? ""}に置き換え)`,
     place: { ...optional("file", found?.file), ...optional("line", found?.mutant.line) }
@@ -177,6 +190,7 @@ const regression = (report: MutationReport, finding: Finding): Annotation => {
   const key = finding.key ?? ""
   const { change, place } = placeMutant(report, key)
   const killers = finding.previousKillers.length === 0 ? "テスト" : finding.previousKillers.map((killer) => `「${killer}」`).join("、")
+
   return {
     level: "error",
     title: regressionTitle,
@@ -187,11 +201,13 @@ const regression = (report: MutationReport, finding: Finding): Annotation => {
 
 const testFile = (test: string) => {
   const at = test.indexOf("#")
+
   return at <= 0 ? {} : { file: test.slice(0, at) }
 }
 
 const noKills = (finding: Finding): Annotation => {
   const test = finding.test ?? ""
+
   return {
     level: "warning",
     title: noKillsTitle,
@@ -205,6 +221,7 @@ const retitledTitle = "テストの題が変わったか、テストを消した
 
 const splitTest = (test: string) => {
   const at = test.indexOf("#")
+
   return at <= 0 ? { file: "", name: test } : { file: test.slice(0, at), name: test.slice(at + 1) }
 }
 
@@ -227,19 +244,25 @@ const removedTest = (test: string, newcomers: ReadonlyArray<string>): Annotation
 
 const removedTests = (report: MutationReport, renames: ReadonlyMap<string, string>): ReadonlyArray<Annotation> => {
   const added = new Set(report.addedTests)
+
   const killers = new Set(
     report.findings.filter((finding) => finding.kind === "detectionRegression").flatMap((finding) => finding.previousKillers)
   )
+
   const movedTo = (test: string) => {
     const { file, name } = splitTest(test)
+
     return file === "" ? "" : `${renames.get(file) ?? file}#${name}`
   }
+
   const moved = new Set(report.removedTests.map((test) => movedTo(test)).filter((test) => added.has(test)))
+
   return report.removedTests
     .filter((test) => !moved.has(movedTo(test)) && !killers.has(test))
     .map((test) => {
       const { file } = splitTest(test)
       const place = renames.get(file) ?? file
+
       return removedTest(
         test,
         report.addedTests.filter((other) => file !== "" && !moved.has(other) && splitTest(other).file === place)
@@ -252,6 +275,7 @@ const guide = "node_modules/@mizchi/mutator/skills/mutation-test-loop/SKILL.md"
 const gap = (report: MutationReport, finding: Finding): Annotation => {
   const key = finding.key ?? ""
   const { change, place } = placeMutant(report, key)
+
   return {
     level: "warning",
     title: gapTitle,
@@ -344,6 +368,7 @@ export const reviewScope = (
       message: `${file}は、分岐点のVitestの設定では集めていましたが、今の設定では集めません。ファイルは残っているので、テストを外して弱めた変更として失敗にします。Vitestのinclude、exclude、projectsを戻してください。`
     })
   )
+
   const sources = dropped(base.sources, current.sources, renames, exists).map((file) =>
     formatAnnotation({
       level: "error",
@@ -352,6 +377,7 @@ export const reviewScope = (
       message: `${file}は、分岐点のmutatorの設定では対象でしたが、今の設定では対象外です。ファイルは残っているので、検査を外して弱めた変更として失敗にします。mutator.config.jsonのinclude、excludeを戻してください。`
     })
   )
+
   return { lines: [...tests, ...sources], exitCode: tests.length + sources.length === 0 ? 0 : 1 }
 }
 
@@ -359,13 +385,16 @@ export const reviewFindings = (report: MutationReport, renames: ReadonlyMap<stri
   if (report.comparison === "unavailable") {
     return { lines: [formatAnnotation(unmeasured)], exitCode: 1 }
   }
+
   const regressed = report.findings.filter((finding) => finding.kind === "detectionRegression")
   const regressedKeys = new Set(regressed.map((finding) => finding.key))
   const regressions = regressed.map((finding) => regression(report, finding))
   const idle = report.findings.filter((finding) => finding.kind === "newTestNoKills").map((finding) => noKills(finding))
+
   const gaps = report.findings
     .filter((finding) => finding.kind === "mutationGap" && !regressedKeys.has(finding.key))
     .map((finding) => gap(report, finding))
+
   return {
     lines: [...regressions, ...idle, ...gaps, ...removedTests(report, renames)].map((annotation) => formatAnnotation(annotation)),
     exitCode: regressions.length === 0 ? 0 : 1
@@ -389,14 +418,17 @@ const count = (list: ReadonlyArray<{ readonly title: string }>, title: string) =
 export const summarize = (output: string, failed: boolean): Review => {
   const annotations = output.split("\n").flatMap((line) => {
     const found = annotationPattern.exec(line)
+
     return found === null ? [] : [{ level: found[1] ?? "", title: titleOf(found[2] ?? "") }]
   })
+
   const unexplained = failed && !annotations.some((annotation) => annotation.level === "error")
   const errors = annotations.filter((annotation) => annotation.level === "error")
   const warnings = annotations.filter((annotation) => annotation.level === "warning")
   const idle = count(warnings, noKillsTitle)
   const gaps = count(warnings, gapTitle)
   const removed = count(warnings, removedTitle)
+
   return {
     lines: [
       ...(unexplained

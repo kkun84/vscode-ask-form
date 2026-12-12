@@ -10,11 +10,13 @@ const manifest = JSON.parse(await readFile(new URL("../package.json", import.met
 const problems: Array<string> = []
 
 const nixPlaywright = process.env["PLAYWRIGHT_NIX_VERSION"]
+
 if (nixPlaywright !== undefined && manifest.devDependencies["@playwright/test"] !== nixPlaywright) {
   problems.push(`@playwright/test ${manifest.devDependencies["@playwright/test"]} がnixpkgsのPlaywright ${nixPlaywright} と違います`)
 }
 
 const pnpm = execFileSync("pnpm", ["--version"], { encoding: "utf8", shell: process.platform === "win32" }).trim()
+
 if (manifest.packageManager !== `pnpm@${pnpm}`) {
   problems.push(`packageManagerの${manifest.packageManager}と、使っているpnpm ${pnpm} が違います`)
 }

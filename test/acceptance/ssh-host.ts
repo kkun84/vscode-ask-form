@@ -19,21 +19,26 @@ const remoteSshDigest = "11b085290fea80fb486f67679802b47dc52cb1107bd1f1f91f888b5
 
 const openssh = (): string => {
   const directory = process.env["ASK_USER_FORM_OPENSSH"]
+
   if (directory === undefined) {
     throw new Error("ASK_USER_FORM_OPENSSH is not set. Run inside `nix develop .#acceptance`.")
   }
+
   return directory
 }
 
 const ensureRemoteSsh = async (): Promise<string> => {
   const target = join(remoteSshCache, `remote-ssh-${remoteSshVersion}.vsix`)
+
   const ready = await access(target).then(
     () => true,
     () => false
   )
+
   if (ready) {
     return target
   }
+
   await mkdir(remoteSshCache, { recursive: true })
   execFileSync(
     "curl",
@@ -49,14 +54,18 @@ const ensureRemoteSsh = async (): Promise<string> => {
     ],
     { stdio: ["ignore", "ignore", "inherit"] }
   )
+
   const digest = createHash("sha256")
     .update(await readFile(`${target}.partial`))
     .digest("hex")
+
   if (digest !== remoteSshDigest) {
     throw new Error(`Remote - SSH ${remoteSshVersion} has the digest ${digest}, not ${remoteSshDigest}`)
   }
+
   await copyFile(`${target}.partial`, target)
   await rm(`${target}.partial`, { force: true })
+
   return target
 }
 
@@ -107,18 +116,22 @@ const startSshHost = async (directory: string): Promise<SshHost> => {
     output += chunk.toString("utf8")
   })
   const client = join(openssh(), "bin/ssh")
+
   const connected = (): boolean => {
     try {
       execFileSync(client, ["-F", file("ssh_config"), name, "true"], { stdio: "ignore", timeout: 10_000 })
+
       return true
     } catch {
       return false
     }
   }
+
   await until(() => Promise.resolve(connected() ? true : null), "the SSH server accepts a connection", 30_000).catch((error: unknown) => {
     server.kill()
     throw new Error(`${String(error)}\n${output}`)
   })
+
   return {
     name,
     config: file("ssh_config"),
@@ -143,6 +156,7 @@ export const sshWindow = async (profile: string): Promise<RemoteWindow> => {
   const folder = join(profile, "remote", "workspace")
   await mkdir(folder, { recursive: true })
   await writeFile(join(folder, "README.md"), "acceptance\n")
+
   return {
     args: ["--folder-uri", `vscode-remote://ssh-remote+${host.name}${folder}`],
     settings: {

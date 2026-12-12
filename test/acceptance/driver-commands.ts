@@ -23,6 +23,7 @@ const registered = async (): Promise<void> => {
 export const registerCommands = (context: vscode.ExtensionContext, emit: (line: string) => void): void => {
   let count = 0
   let source: vscode.CancellationTokenSource | undefined
+
   const invoke = async (spec: typeof eventSpec | typeof kindsSpec | typeof unrecommendedSpec): Promise<void> => {
     count++
     const index = count
@@ -30,11 +31,14 @@ export const registerCommands = (context: vscode.ExtensionContext, emit: (line: 
     source = current
     emit(`invoked ${index}`)
     await registered()
+
     const settled = await vscode.lm
       .invokeTool(toolName, { input: { ...spec, title: `${spec.title} ${index}` }, toolInvocationToken: undefined }, current.token)
       .then(textOf, (error: unknown) => `error ${error instanceof Error ? error.message : String(error)}`)
+
     emit(`result ${index} ${JSON.stringify(settled)}`)
   }
+
   context.subscriptions.push(
     vscode.commands.registerCommand("ask-user-form-e2e.state", () => {
       const target = vscode.extensions.getExtension("kkun84.ask-user-form")

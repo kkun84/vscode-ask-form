@@ -41,12 +41,14 @@ const selectStorage = async (frame: Frame, name: string) => {
 const openWithTalk = async (page: Page): Promise<Frame> => {
   const frame = await open(page)
   await frame.getByRole("radio", { name: "勉強会" }).check()
+
   return frame
 }
 
 const singleOutcome = async (page: Page): Promise<OutcomeLike | undefined> => {
   await expect.poll(() => recorded<OutcomeLike>(page, "outcomes")).toHaveLength(1)
   const [outcome] = await recorded<OutcomeLike>(page, "outcomes")
+
   return outcome
 }
 
@@ -100,6 +102,7 @@ test.describe("SPEC-UI-001 初期表示", () => {
         ]
       }
     })
+
     await expect(frame.getByRole("radio", { name: "赤" })).not.toBeChecked()
     await expect(frame.getByRole("radio", { name: "青" })).not.toBeChecked()
     const remaining = frame.locator("footer .remaining")
@@ -169,6 +172,7 @@ test.describe("SPEC-UI-001 未回答の数", () => {
     const frame = await open(page, {
       args: { title: "t", fields: [pickOne("one", "一"), { type: "text", id: "word", label: "言葉" }, pickOne("two", "二")] }
     })
+
     const next = frame.getByRole("button", { name: "未回答 2問" })
     await expect(next).toHaveAttribute("title", "次の未回答の質問へ移る")
     await next.click()
@@ -230,6 +234,7 @@ test.describe("SPEC-UI-001 推奨の示し方", () => {
         ]
       }
     })
+
     await expect(frame.locator(".option .rec")).toContainText("画面の他の部分と合わせました。")
     await expect(frame.getByRole("button", { name: "色の詳細" })).toBeVisible()
   })
@@ -333,13 +338,17 @@ test.describe("SPEC-UI-008 アクセシビリティ", () => {
   test("SPEC-UI-008 キーボードだけで項目を移動して回答できる", async ({ page }) => {
     const frame = await open(page)
     await frame.getByRole("textbox", { name: "イベント名" }).focus()
+
     for (let i = 0; i < 40; i++) {
       const focused = await frame.evaluate(() => document.activeElement?.textContent ?? "")
+
       if (focused === "送信") {
         break
       }
+
       await page.keyboard.press("Tab")
     }
+
     await page.keyboard.press("Enter")
     await expect.poll(async () => (await recorded<OutcomeLike>(page, "outcomes"))[0]?.status).toBe("submitted")
   })
@@ -544,18 +553,21 @@ const writeComment = async (frame: Frame, question: string, text: string) => {
   if (!(await comment(frame, question).isVisible())) {
     await openComment(frame, question)
   }
+
   await comment(frame, question).fill(text)
 }
 
 const openAnswered = async (page: Page): Promise<Frame> => {
   const frame = await open(page, { args: holdSpec })
   await frame.getByRole("radio", { name: "付けない" }).check()
+
   return frame
 }
 
 const submitChecked = async (page: Page, frame: Frame): Promise<Answered> => {
   expect(await axeViolations(frame)).toEqual([])
   await send(frame)
+
   return (await singleOutcome(page)) as Answered
 }
 
@@ -570,6 +582,7 @@ const send = (frame: Frame) => frame.getByRole("button", { name: "送信", exact
 const sendAccessible = async (page: Page, frame: Frame): Promise<OutcomeLike | undefined> => {
   expect(await axeViolations(frame)).toEqual([])
   await send(frame)
+
   return singleOutcome(page)
 }
 
@@ -579,6 +592,7 @@ const openWithNote = async (page: Page): Promise<Frame> => {
   const frame = await open(page)
   await frame.getByRole("button", { name: "補足を書く" }).click()
   await note(frame).fill("会場は未定です")
+
   return frame
 }
 
@@ -630,6 +644,7 @@ test.describe("SPEC-UI-013 補足", () => {
         fields: [{ type: "choice", id: "c", label: "方式", options: ["a", "b"].map((value) => ({ value, label: value })) }]
       }
     })
+
     await frame.getByRole("button", { name: "補足を書く" }).click()
     await note(frame).fill("どちらでもない方式にしたい")
     await send(frame)
@@ -913,9 +928,11 @@ test.describe("SPEC-UI-015 並べ替え", () => {
     await expect(frame.getByText("候補を押すと、ここに順に入ります").last()).toBeVisible()
     await send(frame)
     await expect(frame.locator(".status")).toHaveText("答えるか、コメントを書いてください: 上位2つ")
+
     for (const name of ["みかん", "りんご", "ぶどう"]) {
       await frame.getByRole("listitem", { name }).click()
     }
+
     await expect.poll(() => placed(frame, "上位2つの順位")).toEqual(["みかん", "りんご"])
     await frame.getByRole("listitem", { name: "文書" }).dragTo(frame.getByRole("listitem", { name: "ログイン" }))
     await expect.poll(() => placed(frame, "優先順位の順位")).toEqual(["文書", "ログイン", "API"])
@@ -942,9 +959,11 @@ test.describe("SPEC-UI-018 数値の範囲", () => {
     await expect(upper).toHaveAttribute("aria-valuenow", "22")
     await expect(frame.locator(".rec", { hasText: "LTSのため" })).toContainText("18〜22")
     const thumb = frame.getByRole("slider", { name: "Node.jsの版の下限" })
+
     for (let step = 0; step < 6; step += 1) {
       await thumb.press("ArrowRight")
     }
+
     await expect(lower).toHaveValue("22")
     await expect(upper).toHaveValue("22")
     await upper.fill("17")
@@ -997,9 +1016,11 @@ test.describe("SPEC-UI-017 文字のリスト", () => {
     await editor.press("Enter")
     await expect(frame.getByText("「dist」は既にあります")).toBeVisible()
     await expect.poll(() => listItems(frame, 0)).toEqual(["dist", "node_modules", "coverage"])
+
     for (let index = 0; index < 5; index += 1) {
       await editor.press("Backspace")
     }
+
     await expect.poll(() => listItems(frame, 0)).toEqual(["dist", "node_modules"])
     await editor.press("Backspace")
     await expect.poll(() => listItems(frame, 0)).toEqual(["dist"])
@@ -1039,6 +1060,7 @@ const scheduleArgs = {
 
 const openSchedule = async (page: Page) => {
   const frame = await open(page, { args: scheduleArgs })
+
   return { frame, date: frame.getByRole("textbox", { name: "リリース日" }) }
 }
 

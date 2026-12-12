@@ -12,8 +12,10 @@ export const serverCache = join(root, "node_modules/.cache/ask-user-form-vscode-
 
 export const electron = (): string => {
   const executable = process.env["VSCODE_ELECTRON"]
+
   if (executable === undefined) {
     throw new Error("VSCODE_ELECTRON is not set. Run inside `nix develop .#acceptance`.")
   }
+
   return executable
 }

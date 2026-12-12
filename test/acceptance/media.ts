@@ -69,13 +69,16 @@ const shoot = (page: Page, images: string, name: string) => page.screenshot({ pa
 const regionOf = async (...targets: ReadonlyArray<Locator>): Promise<Rect> => {
   const boxes = await Promise.all(targets.map((target) => target.boundingBox()))
   const present = boxes.filter((box) => box !== null)
+
   if (present.length === 0) {
     throw new Error("the region is not visible")
   }
+
   const left = Math.min(...present.map((box) => box.x))
   const top = Math.min(...present.map((box) => box.y))
   const right = Math.max(...present.map((box) => box.x + box.width))
   const bottom = Math.max(...present.map((box) => box.y + box.height))
+
   return {
     x: Math.round(left * density),
     y: Math.round((top - titleBar) * density),
@@ -90,16 +93,19 @@ const ask = async (page: Page, pointer: Pointer, recorder: Recorder): Promise<Fr
   await sleep(1200)
   await pointer.click(input)
   recorder.mark("typing")
+
   for (const character of query) {
     await page.keyboard.insertText(character)
     recorder.sound("key")
     await sleep(70)
   }
+
   await sleep(700)
   recorder.mark("send")
   await page.keyboard.press("Enter")
   const frame = await formFrame(page)
   recorder.mark("form")
+
   return frame
 }
 
@@ -114,20 +120,24 @@ const scenario = async (page: Page, pointer: Pointer, images: string, recorder: 
   const frame = await ask(page, pointer, recorder)
   await dismissNotice(page)
   await sleep(2500)
+
   const regions: Record<string, Rect> = {
     chat: await regionOf(page.locator(".interactive-session").first()),
     form: await regionOf(frame.locator("form.card")),
     input: await regionOf(page.locator(".interactive-input-part").last())
   }
+
   await shoot(page, images, "form")
   recorder.mark("edit")
   await pointer.click(frame.locator("label.option", { hasText: "サーバー" }))
   await sleep(1500)
   const login = frame.getByRole("radio", { name: "必要", exact: true })
   await pointer.click(login)
+
   if (!(await login.isChecked())) {
     throw new Error("the login option was not chosen")
   }
+
   await sleep(2200)
   recorder.mark("edited")
   await shoot(page, images, "branch")
@@ -144,6 +154,7 @@ const scenario = async (page: Page, pointer: Pointer, images: string, recorder: 
   await shoot(page, images, "answered")
   await sleep(3500)
   recorder.mark("end")
+
   return regions
 }
 
@@ -160,11 +171,13 @@ const even = (value: number) => value - (value % 2)
 
 const measureView = async (page: Page): Promise<Rect> => {
   const actual = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
+
   return { x: 0, y: titleBar, width: even(actual.width), height: even(actual.height - titleBar) }
 }
 
 const warmUp = async (paths: MediaPaths, options: Parameters<typeof launchVscode>[1]): Promise<void> => {
   const app = await launchVscode(paths, options)
+
   try {
     await until(
       () =>
@@ -189,6 +202,7 @@ export const captureMedia = async (paths: MediaPaths): Promise<Capture> => {
   const llm = await startStubModel(trigger, todoSpec, reply)
   const options = { llm, log: join(profile, "driver.log"), profile, locale: "ja", query, settings, draft: true, scale: density }
   let app: ElectronApplication | undefined
+
   try {
     installLanguagePack(paths.cli, profile)
     await warmUp(paths, options)
@@ -210,6 +224,7 @@ export const captureMedia = async (paths: MediaPaths): Promise<Capture> => {
     )
     const capture: Capture = { video, size: { width: view.width * density, height: view.height * density }, marks: recorder.marks, regions }
     await writeFile(join(paths.work, "capture.json"), JSON.stringify(capture, undefined, 2))
+
     return capture
   } finally {
     await writeFile(

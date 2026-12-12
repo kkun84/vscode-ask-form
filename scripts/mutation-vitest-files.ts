@@ -14,5 +14,6 @@ await withMutationVitest(await mutatorSettings(root), (vitest) => {
       globalSetup: project.config.globalSetup
     }))
   ).filter((file) => existsSync(resolve(root, file)))
+
   return files.map((file) => `${file}\n`).join("")
 })

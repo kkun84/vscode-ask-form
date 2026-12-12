@@ -20,15 +20,20 @@ type Edit = readonly [file: string, code: string]
 
 const analyze = (edits: ReadonlyArray<Edit>): Report => {
   const workspace = mkdtempSync(join(tmpdir(), "ask-user-form-architecture-"))
+
   try {
     for (const entry of copied) {
       cpSync(join(root, entry), join(workspace, entry), { recursive: true })
     }
+
     symlinkSync(join(root, "node_modules"), join(workspace, "node_modules"))
+
     for (const [file, code] of edits) {
       appendFileSync(join(workspace, file), `\n${code}\n`)
     }
+
     const result = spawnSync(fallow, ["architecture", "--format", "json", "--quiet", "--no-cache"], { cwd: workspace, encoding: "utf8" })
+
     return JSON.parse(result.stdout) as Report
   } finally {
     rmSync(workspace, { recursive: true, force: true })
@@ -62,6 +67,7 @@ describe("ARCH-LAYER-001 中核は純粋", () => {
         'import * as vscode from "vscode"\nimport { readFileSync } from "node:fs"\nimport { panelHtml } from "../extension/shared/panel.ts"\nexport const probe = [vscode.window, readFileSync, panelHtml]'
       ]
     ])
+
     assert.deepEqual(policies(report).toSorted(), [
       "ARCH-LAYER-001 src/core/validate.ts node:fs",
       "ARCH-LAYER-001 src/core/validate.ts vscode"
@@ -78,6 +84,7 @@ describe("ARCH-LAYER-002 画面はブラウザだけで動く", () => {
         'import { Schema } from "effect"\nimport { compile } from "../core/validate.ts"\nexport const probe = [Schema, compile]'
       ]
     ])
+
     assert.deepEqual(policies(report), ["ARCH-LAYER-002 src/ui/dom.ts effect"])
     assert.deepEqual(boundaries(report), ["src/ui/dom.ts ui->core"])
   })
@@ -96,6 +103,7 @@ describe("ARCH-LAYER-006 画面が使う中核はEffectを使わない", () => {
         'import { Schema } from "effect"\nimport { compile } from "./validate.ts"\nexport const probe = [Schema, compile]'
       ]
     ])
+
     assert.deepEqual(policies(report), ["ARCH-LAYER-006 src/core/hash.ts effect"])
     assert.deepEqual(boundaries(report), ["src/core/hash.ts core-pure->core"])
   })
@@ -106,17 +114,20 @@ describe("ARCH-DEPS-001 配布物の依存は限られる", () => {
     const report = analyze([
       ["src/core/form.ts", 'import { eventSpec } from "../../test/fixtures/event.ts"\nexport const probe = eventSpec']
     ])
+
     assert.deepEqual(boundaries(report), ["src/core/form.ts core-pure->tests"])
   })
 
   it("ARCH-DEPS-001 バンドルには自分のコードとeffectとUI SDKだけが入る", () => {
     const meta = JSON.parse(readFileSync(join(root, "dist/meta.json"), "utf8")) as { readonly inputs: Readonly<Record<string, unknown>> }
+
     const outside = Object.keys(meta.inputs).filter(
       (input) =>
         !input.startsWith("src/") &&
         !/node_modules\/(?:\.pnpm\/effect@[^/]+\/node_modules\/)?effect\//.test(input) &&
         !/node_modules\/(?:\.pnpm\/@ui-sdk\+(?:core|web)@[^/]+\/node_modules\/)?@ui-sdk\/(?:core|web)\//.test(input)
     )
+
     assert.deepEqual(outside, [])
   })
 })
@@ -129,6 +140,7 @@ describe("ARCH-NET-001 通信の口を開かない", () => {
         'import { createServer } from "node:http"\nimport { connect } from "net"\nexport const probe = [createServer, connect]'
       ]
     ])
+
     assert.deepEqual(policies(report).toSorted(), [
       "ARCH-NET-001 src/extension/shared/waiting.ts net",
       "ARCH-NET-001 src/extension/shared/waiting.ts node:http"

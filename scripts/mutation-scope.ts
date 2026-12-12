@@ -21,5 +21,6 @@ await withMutationVitest(settings, async (vitest) => {
   const tests = [
     ...new Set((await vitest.globTestSpecifications()).map((specification) => portable(relative(root, specification.moduleId))))
   ].toSorted()
+
   return `${JSON.stringify({ tests, sources })}\n`
 })

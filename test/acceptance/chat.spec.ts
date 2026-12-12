@@ -22,18 +22,21 @@ const startChat = async (session: Session): Promise<string> => {
   const callIndex = session.llm.toolCalls.length
   await runCommand(session.window, "Ask User Form: New acceptance chat", false)
   const call = await until(() => Promise.resolve(session.llm.toolCalls[callIndex]), "the model asks with a form", 120_000)
+
   return call.id
 }
 
 const newForm = async (session: Session): Promise<Asked> => {
   const previous = session.window.frames()
   const callId = await startChat(session)
+
   return { frame: await formFrame(session.window, previous), callId }
 }
 
 const settledForm = async (session: Session): Promise<Asked> => {
   const asked = await newForm(session)
   await settled(asked.frame)
+
   return asked
 }
 
@@ -49,6 +52,7 @@ const answer = async (session: Session, asked: Asked, button = "Send"): Promise<
   await closed(asked.frame)
   await session.window.getByText("STUB_MODEL_DONE", { exact: true }).last().waitFor({ timeout: 30_000 })
   await idle(session.window)
+
   return result.text
 }
 
@@ -61,15 +65,18 @@ const toggleAutoReply = (session: Session) => runCommand(session.window, "Ask Us
 
 const openForms = async (window: Page): Promise<ReadonlyArray<Frame>> => {
   const found: Array<Frame> = []
+
   for (const frame of window.frames()) {
     const count = await frame
       .locator("form.card button.ghost")
       .count()
       .catch(() => 0)
+
     if (count > 0) {
       found.push(frame)
     }
   }
+
   return found
 }
 
@@ -77,10 +84,12 @@ test.afterEach(async ({ session }, testInfo) => {
   if (testInfo.status !== testInfo.expectedStatus) {
     await attachDiagnostics(session, testInfo)
   }
+
   for (const frame of await openForms(session.window)) {
     await frame.locator("form.card button.ghost").dispatchEvent("click").catch(closedDuringClick)
     await closed(frame)
   }
+
   await idle(session.window)
 })
 
@@ -169,6 +178,7 @@ test("REQ-CANCEL-001 待機中にチャットを停止すると、フォーム�
 
 test("REQ-WAIT-002 質問に自動で応じる設定では、フォームは待たずにunavailableをモデルに返す", async ({ session }) => {
   await toggleAutoReply(session)
+
   try {
     const callId = await startChat(session)
     const result = await resultOf(session, callId, "the model receives the result without an answer")
@@ -185,6 +195,7 @@ test("REQ-WAIT-002 フォームが待っている間に設定を有効にする�
   const asked = await newForm(session)
   await waiting(session.window).waitFor({ timeout: 30_000 })
   await toggleAutoReply(session)
+
   try {
     const result = await resultOf(session, asked.callId, "the model receives the result without an answer")
     expect(result.text).toContain('"status":"unavailable"')

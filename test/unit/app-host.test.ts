@@ -5,6 +5,7 @@ import { eventForm, eventSpec } from "../fixtures/event.ts"
 
 it("DES-HOST-001 中断した後も初期化には設計図を送り、回答は期限切れとして拒否する", () => {
   const sent: Array<Record<string, unknown>> = []
+
   const host = createAppHost({
     form: eventForm,
     args: eventSpec,
@@ -12,6 +13,7 @@ it("DES-HOST-001 中断した後も初期化には設計図を送り、回答は
     post: (message) => sent.push(message),
     onOutcome: () => assert.fail("cancelled form accepted an answer")
   })
+
   host.cancel()
   host.cancel()
   assert.deepEqual(sent, [])
@@ -35,6 +37,7 @@ it("DES-HOST-001 中断した後も初期化には設計図を送り、回答は
 it("DES-HOST-001 回答を受け付けたら結果を一度だけ渡し、画面へは受け付けたことだけを返す", () => {
   const sent: Array<Record<string, unknown>> = []
   const outcomes: Array<unknown> = []
+
   const host = createAppHost({
     form: eventForm,
     args: eventSpec,
@@ -42,8 +45,10 @@ it("DES-HOST-001 回答を受け付けたら結果を一度だけ渡し、画面
     post: (message) => sent.push(message),
     onOutcome: (outcome) => outcomes.push(outcome)
   })
+
   const answer = (id: number) =>
     host.receive({ id, method: "tools/call", params: { name: "form_answer", arguments: { formKey: eventForm.key, action: "chat" } } })
+
   answer(1)
   host.cancel()
   answer(2)

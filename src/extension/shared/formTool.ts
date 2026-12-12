@@ -20,13 +20,17 @@ interface Waiting {
 
 const askInPanel = (waiting: Waiting, args: Readonly<Record<string, unknown>>, token: vscode.CancellationToken): Promise<Outcome> => {
   const compiled = compile(args)
+
   if (Result.isFailure(compiled)) {
     return Promise.reject(new Error(compiled.failure.join("\n")))
   }
+
   if (autoReplies()) {
     return Promise.resolve({ status: "unavailable" })
   }
+
   const form = compiled.success
+
   const panel = vscode.window.createWebviewPanel(
     "askUserForm.form",
     form.spec.title,
@@ -36,18 +40,22 @@ const askInPanel = (waiting: Waiting, args: Readonly<Record<string, unknown>>, t
     },
     { enableScripts: true, retainContextWhenHidden: true }
   )
+
   const webview = panel.webview
   webview.html = panelHtml()
   waiting.panels.add(panel)
   waiting.status.update(waiting.panels.size)
+
   return new Promise<Outcome>((resolve) => {
     let open = true
+
     const finish = (outcome: Outcome) => {
       if (waiting.panels.delete(panel)) {
         waiting.status.update(waiting.panels.size)
         resolve(outcome)
       }
     }
+
     const host = createAppHost({
       form,
       args,
@@ -61,17 +69,20 @@ const askInPanel = (waiting: Waiting, args: Readonly<Record<string, unknown>>, t
       onOutcome: (outcome) => {
         finish(outcome)
         panel.dispose()
+
         if (outcome.status === "answer_in_chat") {
           void Promise.resolve(vscode.commands.executeCommand("workbench.action.chat.open")).catch(() => null)
         }
       }
     })
+
     const subscriptions = [
       webview.onDidReceiveMessage((message: unknown) => host.receive(message)),
       panel.onDidDispose(() => {
         open = false
         host.cancel()
         finish({ status: "answer_in_chat" })
+
         for (const subscription of subscriptions) {
           subscription.dispose()
         }
@@ -88,13 +99,16 @@ const askInPanel = (waiting: Waiting, args: Readonly<Record<string, unknown>>, t
 export const registerFormTool = (): vscode.Disposable => {
   const panels = new Set<vscode.WebviewPanel>()
   const waiting: Waiting = { panels, status: createWaitingStatus(() => [...panels][0]?.reveal()) }
+
   const registration = vscode.lm.registerTool<FormSpec>(toolName, {
     prepareInvocation: (options) => ({ invocationMessage: options.input.title }),
     invoke: async (options, token) => {
       const outcome = await askInPanel(waiting, options.input as Readonly<Record<string, unknown>>, token)
+
       return new vscode.LanguageModelToolResult([new vscode.LanguageModelTextPart(outcomeText(outcome))])
     }
   })
+
   return {
     dispose: () => {
       registration.dispose()

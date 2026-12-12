@@ -25,6 +25,7 @@ export const createWaitingStatus = (showForm?: () => void): WaitingStatus => {
   item.command = showForm === undefined ? "workbench.action.chat.open" : showFormCommand
   const command = showForm === undefined ? undefined : vscode.commands.registerCommand(showFormCommand, showForm)
   item.accessibilityInformation = { label, role: "status" }
+
   return {
     update: (waiting) => {
       if (waiting > 0) {

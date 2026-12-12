@@ -12,6 +12,7 @@ export interface Running {
 }
 
 export const size = { width: 1600, height: 1000 }
+
 export const lines = (log: string) => (): Promise<ReadonlyArray<string>> =>
   readFile(log, "utf8").then(
     (text) => text.split("\n"),
@@ -20,6 +21,7 @@ export const lines = (log: string) => (): Promise<ReadonlyArray<string>> =>
 
 const launchBrowser = () => {
   const executablePath = process.env["PLAYWRIGHT_CHROMIUM_EXECUTABLE"]
+
   return chromium.launch({
     args: ["--no-sandbox", "--host-resolver-rules=MAP *.localhost 127.0.0.1"],
     ...(executablePath === undefined ? {} : { executablePath })
@@ -29,9 +31,11 @@ const launchBrowser = () => {
 const patchWorkbench = (): void => {
   new MutationObserver((_records, observer) => {
     const meta = document.querySelector<HTMLElement>("#vscode-workbench-web-configuration")
+
     if (meta === null) {
       return
     }
+
     observer.disconnect()
     const text = meta.dataset["settings"] ?? "{}"
     const commit = /stable-([0-9a-f]{40})/.exec(text)?.[1] ?? ""
@@ -63,12 +67,14 @@ const completeChatSetup = (): Promise<void> =>
 
 export const webSession = async (profile: string, log: string, env: Readonly<Record<string, string>>): Promise<Running> => {
   const commit = await desktopCommit(electron())
+
   const server = await startServer(commit, {
     directory: await ensureServer(commit),
     profile,
     extensions: [vsix, driverVsix],
     env
   })
+
   const browser = await launchBrowser()
   const context = await browser.newContext({ viewport: size, bypassCSP: true })
   context.setDefaultTimeout(30_000)
@@ -77,6 +83,7 @@ export const webSession = async (profile: string, log: string, env: Readonly<Rec
   await window.goto(`${server.origin}/version`)
   await window.evaluate(completeChatSetup)
   await window.goto(server.origin)
+
   return {
     window,
     events: lines(log),

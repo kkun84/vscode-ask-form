@@ -13,9 +13,11 @@ if (only !== "stage") {
   const driver = join(root, "out/e2e-driver")
   const executable = process.env["VSCODE_ELECTRON"]
   const cli = process.env["VSCODE_EXECUTABLE"]
+
   if (executable === undefined || cli === undefined) {
     throw new Error("VSCODE_ELECTRON is not set. Run inside `nix develop .#acceptance`.")
   }
+
   await buildDriver(root, driver)
   await captureMedia({ executable, cli, extension: join(root, "out/extension"), driver, images: join(root, "docs/images"), work })
 }
@@ -23,11 +25,14 @@ if (only !== "stage") {
 const take = await captureStage(work)
 const choose = take.marks["choose"]
 const chosen = take.marks["chosen"]
+
 if (choose === undefined || chosen === undefined) {
   throw new Error("the take is missing the choose or chosen mark")
 }
+
 const start = choose + 0.4
 const end = chosen
+
 run("ffmpeg", [
   "-y",
   "-loglevel",

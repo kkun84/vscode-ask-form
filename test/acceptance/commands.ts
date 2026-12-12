@@ -7,14 +7,19 @@ export const runCommand = async (page: Page, title: string, focus = true): Promi
   await until(
     async () => {
       await page.keyboard.press("Escape")
+
       if (focus) {
         await page.locator(".monaco-workbench").click({ position: { x: 600, y: 400 } })
       }
+
       await page.keyboard.press("F1")
+
       if (!(await input.isVisible().catch(() => false))) {
         return null
       }
+
       await input.fill(`>${title}`)
+
       return (await row.isVisible().catch(() => false)) ? true : undefined
     },
     `the command palette offers ${title}`,

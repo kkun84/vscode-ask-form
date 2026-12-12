@@ -26,6 +26,7 @@ export const agentHostLog = async (profile: string): Promise<string> => {
   const sessions = await readdir(logs).catch(() => [])
   const latest = sessions.toSorted().at(-1)
   const text = latest === undefined ? "" : await readFile(join(logs, latest, "agenthost.log"), "utf8").catch(() => "")
+
   return text
     .split("\n")
     .filter((line) => /\[(Codex|Claude)\]|error/i.test(line))
@@ -54,6 +55,7 @@ export const openAgentsSession = async (results: string): Promise<Session> => {
   await symlink(sdkCache, join(profile, "user", "agent-host", "sdk-cache"))
   await prepareCodex(join(profile, "codex"), agents.origin)
   const stub = stubbedCopilot(agents.origin, profile)
+
   const app = await launchVscode(
     { executable: electron(), extension, driver, vsix },
     {
@@ -66,8 +68,10 @@ export const openAgentsSession = async (results: string): Promise<Session> => {
       env: { CODEX_HOME: join(profile, "codex"), ...stub.env }
     }
   )
+
   const window = await fitWindow(app, { width: 1600, height: 1000 })
   window.context().setDefaultTimeout(30_000)
+
   return {
     app,
     window,

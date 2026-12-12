@@ -8,6 +8,7 @@ test("DES-REL-001 mainのCIの成功と手動実行で検出し、版数を上�
     workflow,
     /on:\n  workflow_run:\n    workflows: \[CI\]\n    types: \[completed\]\n    branches: \[main\]\n  workflow_dispatch:/
   )
+
   for (const expected of [
     "github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'",
     "SHA: ${{ github.event.workflow_run.head_sha || github.sha }}",
@@ -28,12 +29,14 @@ test("DES-REL-001 mainのCIの成功と手動実行で検出し、版数を上�
   ]) {
     assert.ok(workflow.includes(expected), expected)
   }
+
   assert.match(workflow, /gh release create "\$TAG" .* --title "\$TAG" .* --target "\$SHA"/)
   assert.doesNotMatch(workflow, /GITHUB_SHA|GITHUB_REF_NAME|--verify-tag|\n    tags:|\n  push:|HEAD:refs\/heads\/main/)
 })
 
 test("DES-REL-002 src/を変えたPRだけ、ラベルが無ければ基点と比べて変更履歴を検査する", async () => {
   const workflow = await readFile(new URL("../../.github/workflows/changelog.yml", import.meta.url), "utf8")
+
   for (const expected of [
     "pull_request:\n    types: [opened, synchronize, reopened, labeled, unlabeled]",
     "if: ${{ !contains(github.event.pull_request.labels.*.name, 'no-changelog') }}",

@@ -30,6 +30,7 @@ test("SPEC-REL-001 mainの先頭だけを扱い、タグが無ければ公開し
   const directory = await mkdtemp(join(tmpdir(), "release-detect-"))
   const script = workflow.split("        run: |\n")[1]?.split("  bump:\n")[0]
   assert.ok(script)
+
   try {
     for (const [main, status, action] of [
       ["abc", 0, "bump"],
@@ -38,6 +39,7 @@ test("SPEC-REL-001 mainの先頭だけを扱い、タグが無ければ公開し
       ["def", 2, "none"]
     ] as const) {
       const output = join(directory, `${main}-${status}.txt`)
+
       const result: SpawnSyncReturns<string> = spawnSync(
         "bash",
         [
@@ -48,6 +50,7 @@ test("SPEC-REL-001 mainの先頭だけを扱い、タグが無ければ公開し
         ],
         { env: { ...process.env, GITHUB_OUTPUT: output, SHA: "abc" }, encoding: "utf8" }
       )
+
       assert.ifError(result.error)
       assert.equal(result.status, action === undefined ? 128 : 0, result.stderr)
       assert.equal(

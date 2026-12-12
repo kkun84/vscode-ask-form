@@ -71,11 +71,13 @@ describe("DES-FORM-006 有効な項目と値", () => {
     const initial = initialValues(storageForm.spec)
     assert.deepEqual(computeValues(storageForm, { ...initial, storage: "server", auth: "yes" }), { cost: 1500 })
     assert.deepEqual(computeValues(storageForm, initial), { cost: 0 })
+
     const form = compile({
       title: "t",
       fields: storageSpec.fields,
       computed: [{ id: "doubled", label: "d", expression: "port * 2" }]
     }).pipe(Result.getOrThrow)
+
     assert.deepEqual(computeValues(form, initial), { doubled: null })
   })
 })
@@ -98,17 +100,21 @@ describe("DES-FORM-006 差分と検査", () => {
       "項目「port」は値がないので、コメントが必要です",
       "項目「auth」は値がないので、コメントが必要です"
     ])
+
     const held = checkAnswer(storageForm.spec, {
       values: { storage: "server", auth: "yes" },
       held: ["name", "port"],
       comments: { name: "あとで", port: "任せる" }
     })
+
     assert.deepEqual(Result.getOrThrow(held).values, { storage: "server", auth: "yes" })
     assert.deepEqual(heldFields(storageForm.spec, Result.getOrThrow(held).values), ["name", "port"])
+
     const wrong = checkAnswer(storageForm.spec, {
       values: { name: "a", storage: "browser", engine: "local" },
       held: ["engine", "port"]
     })
+
     assert.ok(Result.isFailure(wrong))
     assert.equal(wrong.failure.length, 2)
   })
@@ -118,6 +124,7 @@ describe("DES-FORM-006 差分と検査", () => {
       { value: "a", label: "A" },
       { value: "b", label: "B" }
     ]
+
     assert.deepEqual(
       problems({
         title: "t",
@@ -188,10 +195,12 @@ describe("DES-FORM-006 表示の順", () => {
     const form = compile(branchSpec).pipe(Result.getOrThrow)
     const values = { auth: "password", mfa: "required", notify: ["sms"] }
     assert.deepEqual(heldFields(form.spec, values), ["minLength", "mfaApp", "quiet", "release"])
+
     const outcome = outcomeFor(form, "submit", {
       values,
       comments: { minLength: "任せる", mfaApp: "任せる", quiet: "任せる", release: "任せる" }
     })
+
     assert.ok(outcome.status === "submitted")
     assert.deepEqual(fieldIds(outcome.heldForm?.fields ?? []), ["minLength", "mfaApp", "quiet", "release"])
   })

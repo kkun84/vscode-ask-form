@@ -107,6 +107,7 @@ const endCard = `<div class="center">
 
 const run = (args: ReadonlyArray<string>): void => {
   const result = spawnSync("ffmpeg", ["-y", "-loglevel", "error", ...args], { encoding: "utf8" })
+
   if (result.status !== 0) {
     throw new Error(`ffmpeg failed: ${result.stderr}`)
   }
@@ -164,21 +165,29 @@ const renderTake = (take: Recording, scene: Take, file: string): void => {
 }
 
 const capture = JSON.parse(await readFile(join(root, "test-results/media/stage.json"), "utf8")) as Recording
+
 await rm(work, { recursive: true, force: true })
+
 await mkdir(work, { recursive: true })
+
 await mkdir(join(root, "docs/media"), { recursive: true })
+
 const browser = await chromium.launch({ args: ["--no-sandbox"] })
 const files: Array<string> = []
+
 try {
   const html = await browser.newPage()
+
   for (const [index, scene] of scenes(capture).entries()) {
     const file = join(work, `${String(index).padStart(2, "0")}-${scene.name}.mp4`)
     const partial = `${file}.part.mp4`
+
     if (scene.kind === "card") {
       await renderCard(html, scene, partial)
     } else {
       renderTake(capture, scene, partial)
     }
+
     await rename(partial, file)
     files.push(file)
     console.log(`rendered ${scene.name}`)
@@ -186,40 +195,56 @@ try {
 } finally {
   await browser.close()
 }
+
 const timeline: Array<{ readonly scene: Scene; readonly start: number; readonly duration: number }> = []
+
 for (const scene of scenes(capture)) {
   const previous = timeline.at(-1)
   const start = previous === undefined ? 0 : previous.start + previous.duration
   timeline.push({ scene, start, duration: scene.kind === "card" ? scene.duration : (scene.to - scene.from) / scene.speed })
 }
+
 const toVideo = (time: number): number | undefined => {
   for (const { scene, start, duration } of timeline) {
     if (scene.kind === "take" && time >= scene.from && time <= scene.to) {
       const at = start + (time - scene.from) / scene.speed
+
       return at <= start + duration ? at : undefined
     }
   }
+
   return undefined
 }
+
 const cueKind = (name: string): Cue["kind"] | undefined => {
   if (name.startsWith("click:")) {
     return "click"
   }
+
   return name === "answered" ? "success" : undefined
 }
+
 const markCues = Object.entries(capture.marks).flatMap(([name, time]): Array<Cue> => {
   const kind = cueKind(name)
   const at = toVideo(time)
+
   return kind === undefined || at === undefined ? [] : [{ at, kind }]
 })
+
 const last = timeline.at(-1)
 const total = last === undefined ? 0 : last.start + last.duration
 const audio = join(work, "audio.wav")
+
 await renderAudio({ duration: total, cues: markCues }, audio)
+
 const list = join(work, "scenes.txt")
+
 await writeFile(list, files.map((file) => `file '${file}'`).join("\n"))
+
 const joined = join(work, "joined.mp4")
+
 run(["-f", "concat", "-safe", "0", "-i", list, "-c", "copy", joined])
+
 run([
   "-i",
   joined,
@@ -244,8 +269,11 @@ run([
   "+faststart",
   `${output}.part.mp4`
 ])
+
 await rename(`${output}.part.mp4`, output)
+
 const still = await chromium.launch({ args: ["--no-sandbox"] })
+
 try {
   const html = await still.newPage()
   await draw(
@@ -258,5 +286,7 @@ try {
 } finally {
   await still.close()
 }
+
 run(["-i", join(work, "poster.png"), "-vf", "scale=1280:-1", poster])
+
 console.log(`wrote ${output}`)

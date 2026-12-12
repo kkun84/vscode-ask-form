@@ -5,6 +5,7 @@ import { evaluate, parse, references, type Expr, type Value } from "../../src/co
 const parsed = (source: string): Expr => {
   const result = parse(source)
   assert.ok(result.ok, `parse failed: ${source}`)
+
   return result.expr
 }
 
@@ -39,9 +40,11 @@ describe("DES-EXPR-001 字句と構文", () => {
       ["foo(1)", 0],
       ["1 2", 2]
     ]
+
     for (const [source, position] of cases) {
       const result = parse(source)
       assert.equal(result.ok, false, source)
+
       if (!result.ok) {
         assert.equal(result.error.position, position, source)
       }
@@ -79,6 +82,7 @@ describe("DES-EXPR-002 評価", () => {
     for (const source of ["1e999", "-1e999", "1e999 > 0", "1e999 == 1e999", "1 / 1e999", "true ? 1e999 : 7", "max(1, 1e999)"]) {
       assert.equal(run(source), undefined, source)
     }
+
     assert.equal(run("1.7976931348623157e308"), Number.MAX_VALUE)
     assert.equal(run("1e-999"), 0)
     assert.equal(run("false ? 1e999 : 42"), 42)

@@ -7,41 +7,51 @@ const setup = (crossOrigin = false) => {
   const sent: Array<Record<string, unknown>> = []
   const events: Array<unknown> = []
   let receive: ((event: MessageEvent) => void) | undefined
+
   const target = {
     get location() {
       if (crossOrigin) {
         throw new Error("cross origin")
       }
+
       return { origin: "https://host.test" }
     },
     postMessage: (message: Record<string, unknown>) => sent.push(message)
   } as unknown as Window
+
   const receiver = {
     parent: target,
     addEventListener: (_name: string, listener: typeof receive) => {
       receive = listener
     }
   }
+
   useWindow(receiver)
+
   const connecting = connect({
     onToolInput: (args) => events.push(args),
     onHostContext: (value) => events.push(value)
   })
+
   const deliver = (data: Record<string, unknown>, source: unknown = target, origin = "https://host.test") => {
     assert.ok(receive)
     receive({ data: { jsonrpc: "2.0", ...data }, source, origin } as MessageEvent)
   }
+
   return { connecting, deliver, events, sent, target, receiver }
 }
 
 it("DES-UI-002 別の送り主や異なるoriginからの初期化と通知を無視する", async () => {
   const state = setup()
+
   for (const source of [null, {}, state.receiver]) {
     state.deliver({ id: 1, result: { hostContext: { locale: "forged" } } }, source)
+
     for (const method of ["tool-input", "host-context-changed"]) {
       state.deliver({ method: `ui/notifications/${method}`, params: { arguments: { forged: true } } }, source)
     }
   }
+
   state.deliver({ id: 1, result: { hostContext: { locale: "forged" } } }, state.target, "https://other.test")
   await Promise.resolve()
   assert.deepEqual(state.events, [])

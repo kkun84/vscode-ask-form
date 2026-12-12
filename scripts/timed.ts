@@ -19,5 +19,7 @@ const started = performance.now()
 const code = await runCommand(program, args, limit * 1000)
 const seconds = (performance.now() - started) / 1000
 const over = seconds > limit
+
 process.stdout.write(`${over ? "over" : "ok  "} ${name} ${seconds.toFixed(1)}s / ${limit}s\n`)
+
 process.exitCode = over ? 1 : code

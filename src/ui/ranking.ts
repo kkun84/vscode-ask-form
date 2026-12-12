@@ -39,6 +39,7 @@ const ranking = definePrimitive({
     options.lists === undefined ? {} : { lists: { ranked: [...options.lists.ranked], pool: [...options.lists.pool] } },
   api: (context) => {
     const change = createChange(context)
+
     const transfer = createTransfer(context, {
       key: "lists",
       draft: "moving",
@@ -47,19 +48,23 @@ const ranking = definePrimitive({
       accepts: (key, list) => {
         const max = context.options().max
         const ranked = context.store.get().lists.ranked.filter((item) => item !== key)
+
         return list !== "ranked" || max === undefined || ranked.length < max
       },
       label: (key) => context.options().labels?.[key],
       listLabel: (list) => context.options().listLabels?.[list],
       message: (message) => context.options().announce?.(message) ?? transferMessage(message)
     })
+
     const draw = () => {
       const state = context.store.get()
       context.options().render?.(transfer.lists(state) as Lists, state.moving?.key)
     }
+
     context.onDestroy(context.store.subscribe(draw))
     queueMicrotask(draw)
     const listOf = (key: string): keyof Lists => (context.store.get().lists.ranked.includes(key) ? "ranked" : "pool")
+
     return {
       transfer,
       listOf,
@@ -68,6 +73,7 @@ const ranking = definePrimitive({
         const all = context.options().all ?? []
         const rank = (value: string) => all.indexOf(value)
         const index = context.store.get().lists.pool.filter((value) => rank(value) < rank(key)).length
+
         return transfer.move(key, "pool", index)
       }
     }
@@ -87,11 +93,14 @@ const ranking = definePrimitive({
       on: {
         keydown: (event, { api, key }) => {
           const keyboard = event as KeyboardEvent
+
           if (api.listOf(key) === "ranked" && (keyboard.key === "Delete" || keyboard.key === "Backspace")) {
             keyboard.preventDefault()
             api.remove(key)
+
             return
           }
+
           api.transfer.keydown(keyboard, key)
         },
         pointerdown: (event, { api, key }) => {
@@ -109,6 +118,7 @@ export const defineRankingElements = (): void => {
   if (customElements.get("af-ranking") !== undefined) {
     return
   }
+
   createParts(ranking, {
     root: { tag: "af-ranking", api: ["append", "remove"] },
     list: { tag: "af-ranking-list" },

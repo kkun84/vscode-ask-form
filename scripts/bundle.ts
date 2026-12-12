@@ -25,6 +25,7 @@ export const bundle = async (options: BundleOptions): Promise<Bundled> => {
     logLevel: "warn",
     transform: { target: options.platform === "node" ? "node20" : "es2022", define: { ...options.define } }
   })
+
   try {
     const { output } = await build.generate({
       format: options.format,
@@ -32,7 +33,9 @@ export const bundle = async (options: BundleOptions): Promise<Bundled> => {
       comments: { legal: false },
       codeSplitting: false
     })
+
     const [chunk] = output
+
     return {
       code: chunk.code,
       modules: Object.keys(chunk.modules)

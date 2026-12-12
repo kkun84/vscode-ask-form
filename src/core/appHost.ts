@@ -46,18 +46,24 @@ const answerWith = (options: AppHostOptions, state: HostState, params: Record<st
   if (state.status !== "pending" || params["formKey"] !== options.form.key || !isAction(params["action"])) {
     return textResult("expired: このフォームはもう回答を受け付けていません", true)
   }
+
   const action = params["action"]
   let answer: Answer = { values: {}, comments: {}, note: undefined }
+
   if (action === "submit") {
     const checked = checkAnswer(options.form.spec, params)
+
     if (Result.isFailure(checked)) {
       return textResult(checked.failure.join("\n"), true)
     }
+
     answer = checked.success
   }
+
   const outcome = outcomeFor(options.form, action, answer)
   state.status = "answered"
   options.onOutcome(outcome)
+
   return textResult(JSON.stringify({ accepted: true }), false, { accepted: true })
 }
 
@@ -78,13 +84,16 @@ export const createAppHost = (options: AppHostOptions): AppHost => {
 
   const callTool = (id: number | string, params: Record<string, unknown>) => {
     const args = (params["arguments"] ?? {}) as Record<string, unknown>
+
     switch (params["name"]) {
       case "form_answer":
         return respond(id, answerWith(options, state, args))
       case "form_settings": {
         const settings = { commentPresets: options.commentPresets ?? null }
+
         return respond(id, textResult(JSON.stringify(settings), false, settings))
       }
+
       default:
         return options.post({ jsonrpc: "2.0", id, error: { code: -32601, message: "unknown tool" } })
     }
@@ -94,10 +103,13 @@ export const createAppHost = (options: AppHostOptions): AppHost => {
     if (raw === null || typeof raw !== "object") {
       return
     }
+
     const { id, method, params = {} } = raw as Incoming
+
     if (id === undefined || method === undefined) {
       return
     }
+
     if (method === "ui/initialize") {
       initialize(id)
     } else if (method === "tools/call") {

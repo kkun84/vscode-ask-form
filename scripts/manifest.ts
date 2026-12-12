@@ -7,15 +7,21 @@ const check = process.argv.includes("--check")
 const inputSchema = formSpecJsonSchema
 
 const original = await readFile(file, "utf8")
+
 const pkg = JSON.parse(original) as {
   contributes: { languageModelTools: Array<Record<string, unknown>> }
 }
+
 const tool = pkg.contributes.languageModelTools[0]
+
 if (tool === undefined) {
   throw new Error("languageModelTools[0] is missing")
 }
+
 tool["modelDescription"] = askUserFormDescription
+
 tool["inputSchema"] = inputSchema
+
 const next = `${JSON.stringify(pkg, undefined, 2)}\n`
 
 if (check) {

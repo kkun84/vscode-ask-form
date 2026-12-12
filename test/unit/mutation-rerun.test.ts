@@ -30,9 +30,11 @@ const report = (
     selectionReasons,
     files: { "src/core/spec.ts": { language: "typescript", mutants } }
   })
+
   if ("problem" in decoded) {
     throw new Error(decoded.problem)
   }
+
   return decoded.report
 }
 
@@ -53,13 +55,16 @@ const row = (status: string, matrix = false, scopeHash = "s"): SnapshotRow => ({
 
 test("DES-TOOLS-003 変えたテストが基準で検出し、今回は実行されていないミュータントを、別に実行する相手に選ぶ", () => {
   const ids = ["pending", "reused", "fresh", "fresh-timeout", "other-killer", "scope-changed", "reported", "survived-before"]
+
   const base = report([
     ...ids.filter((id) => id !== "other-killer" && id !== "survived-before").map((id) => mutant(id, "Killed", [weakened])),
     mutant("other-killer", "Killed", [other]),
     mutant("survived-before", "Survived")
   ])
+
   const current = report([], [weakened], [{ kind: "detectionRegression", key: "reported", previousKillers: [weakened] }])
   const baseRows = new Map(ids.map((id) => [id, row("Killed")]))
+
   const currentRows = new Map([
     ["pending", row("Pending")],
     ["reused", row("Killed")],
@@ -70,15 +75,18 @@ test("DES-TOOLS-003 変えたテストが基準で検出し、今回は実行さ
     ["reported", row("Survived", true)],
     ["survived-before", row("Survived")]
   ])
+
   assert.deepEqual(unselectedCandidates(base, current, baseRows, currentRows, touchedTests(current, [], [])), ["pending", "reused"])
 })
 
 test("DES-TOOLS-003 mutatorが選んだ理由のテストと、差分のファイルを読み込むテストファイルのテストを、変えたテストとして扱う", () => {
   const selected = "test/unit/a.test.ts#選ばれた"
   const current = report([], [weakened], [], [{ key: "k", reason: "changedTest", tests: [selected] }, { key: "x" }, "y"])
+
   const deps = snapshotDeps({
     deps: { "test/unit/b.test.ts": ["test/support/compile.ts", 3], "test/unit/c.test.ts": ["src/core/form.ts"], broken: "x" }
   })
+
   const touched = touchedTests(current, [new Map(), deps], ["test/support/compile.ts"])
   assert.deepEqual(
     [weakened, selected, "test/unit/b.test.ts#どれでも", "test/unit/c.test.ts#どれでも", other, "test/unit/b.test.ts"].map((id) =>
@@ -97,7 +105,9 @@ test("DES-TOOLS-003 別に実行したミュータントがSurvivedかNoCoverage
     mutant("c", "Killed", [weakened]),
     mutant("d", "Killed", [weakened])
   ])
+
   const current = report([mutant("a", "Pending"), mutant("b", "Pending"), mutant("c", "Pending"), mutant("d", "Pending")], [weakened])
+
   const rerun = report([
     mutant("a", "Killed", [other]),
     mutant("b", "Survived"),
@@ -108,6 +118,7 @@ test("DES-TOOLS-003 別に実行したミュータントがSurvivedかNoCoverage
     mutant("h", "RuntimeError"),
     mutant("i", "CompileError")
   ])
+
   const review = reviewRerun(base, current, ["a", "b", "c", "d", "e", "f", "g", "h", "i"], rerun)
   assert.equal(review.exitCode, 1)
   assert.deepEqual(review.lines, [
@@ -179,6 +190,7 @@ test("DES-TOOLS-003 mutatorのテキストの出力に、範囲内で実行さ�
 test("DES-TOOLS-003 分岐点の元の設定にあって、今の設定の基準ではテストで決まった状態でないミュータントを、元の設定で実行する相手に選ぶ", () => {
   const ids = ["killed", "timeout", "error", "survived", "uncovered", "not-infected", "not-infected-later", "ignored", "compile", "gone"]
   const listed = report(ids.map((id) => mutant(id, "Pending")))
+
   const base = report([
     mutant("killed", "Killed", [other]),
     mutant("timeout", "Timeout"),
@@ -190,11 +202,13 @@ test("DES-TOOLS-003 分岐点の元の設定にあって、今の設定の基準
     mutant("ignored", "Ignored"),
     mutant("compile", "CompileError")
   ])
+
   assert.deepEqual(vanishCandidates(listed, base), ["compile", "gone", "ignored", "not-infected", "not-infected-later"])
 })
 
 test("DES-TOOLS-003 設定で外したミュータントを、変えたテストが元の設定で検出していて、今のテストが検出しなければ失敗する", () => {
   const base = report([mutant("ignored", "Ignored"), mutant("kept", "Killed", [weakened]), mutant("timeout", "Timeout")])
+
   const original = report([
     mutant("gone", "Killed", [weakened]),
     mutant("ignored", "Killed", [weakened]),
@@ -205,6 +219,7 @@ test("DES-TOOLS-003 設定で外したミュータントを、変えたテスト
     mutant("still", "Killed", [weakened]),
     mutant("timeout", "Killed", [weakened])
   ])
+
   const touched = (id: string) => id === weakened
   assert.deepEqual(vanishedKeys(base, original, touched), ["gone", "ignored", "still", "timeout", "unknown"])
   const keys = ["gone", "ignored", "still", "unknown"]

@@ -18,6 +18,7 @@ const bundleHost = (): Promise<string> => {
   hostScript ??= bundle({ input: fileURLToPath(new URL("./host-page.ts", import.meta.url)), platform: "browser", format: "iife" }).then(
     (result) => result.code
   )
+
   return hostScript
 }
 
@@ -30,23 +31,31 @@ export interface HarnessServer {
 
 export const startServer = async (): Promise<HarnessServer> => {
   const [script, html] = await Promise.all([bundleHost(), formHtml()])
+
   const server: Server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1")
+
     if (url.pathname === "/form.html") {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html)
+
       return
     }
+
     if (url.pathname === "/host.js") {
       res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(script)
+
       return
     }
+
     res
       .writeHead(200, { "content-type": "text/html; charset=utf-8" })
       .end(
         '<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;padding:16px;}iframe{width:100%;height:1800px;border:0}</style></head><body><script src="/host.js"></script></body></html>'
       )
   })
+
   const { origin, close } = await listenLocally(server)
+
   return { url: `${origin}/`, close }
 }
 
@@ -72,9 +81,11 @@ export const openForm = async (page: Page, server: HarnessServer, options: PageO
   const frame = page.frameLocator("#form")
   await frame.locator("form").first().waitFor()
   const handle = page.frame({ url: /form\.html$/ })
+
   if (handle === null) {
     throw new Error("form frame not found")
   }
+
   return handle
 }
 

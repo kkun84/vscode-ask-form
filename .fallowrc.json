@@ -14,8 +14,8 @@
     "src/ui/styles.css",
     "test/acceptance/driver.ts"
   ],
-  "ignorePatterns": ["dist/**", "out/**", ".mutator/**", ".mutator-base/**"],
-  "ignoreDependencies": ["@effect/tsgo", "@effect/language-service"],
+  "ignorePatterns": ["dist/**", "out/**", ".mutator/**", ".mutator-base/**", "tools/oxlint/anti-slop/**"],
+  "ignoreDependencies": ["@effect/tsgo", "@effect/language-service", "@oxlint/plugins"],
   "rulePacks": ["architecture.rules.json"],
   "duplicates": {
     "mode": "mild",

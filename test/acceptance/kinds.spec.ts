@@ -15,11 +15,13 @@ const showKinds = (session: Session) => invokeForm(session, "Ask User Form: Show
 const outcomeOf = async (invoked: Invoked): Promise<Outcome> => {
   await closed(invoked.frame)
   const text = await invoked.result()
+
   return JSON.parse(text.slice(text.lastIndexOf("\n") + 1)) as Outcome
 }
 
 const send = async (invoked: Invoked): Promise<Outcome> => {
   await invoked.frame.getByRole("button", { name: "Send", exact: true }).dispatchEvent("click").catch(closedDuringClick)
+
   return outcomeOf(invoked)
 }
 
@@ -171,9 +173,11 @@ test("REQ-ANS-004 マウスを使わずに項目を移り、値を変えて⌘/C
   const { frame } = invoked
   const attendees = frame.getByRole("spinbutton", { name: "参加者数" })
   await frame.getByRole("textbox", { name: "イベント名" }).focus()
+
   for (let step = 0; step < 20 && !(await attendees.evaluate((node) => node === document.activeElement)); step += 1) {
     await session.window.keyboard.press("Tab")
   }
+
   await expect(attendees).toBeFocused()
   await session.window.keyboard.press("ArrowUp")
   await expect(attendees).toHaveValue("130")

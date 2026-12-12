@@ -12,6 +12,7 @@ const reverseKeys = (value: unknown): unknown => {
   if (Array.isArray(value)) {
     return value.map((item) => reverseKeys(item))
   }
+
   if (value !== null && typeof value === "object") {
     return Object.fromEntries(
       Object.entries(value)
@@ -19,6 +20,7 @@ const reverseKeys = (value: unknown): unknown => {
         .map(([key, item]) => [key, reverseKeys(item)])
     )
   }
+
   return value
 }
 
@@ -26,6 +28,7 @@ const ask = (h: Harness, spec: unknown = eventSpec, count = 1) =>
   Effect.gen(function* () {
     const fiber = yield* Effect.forkChild(h.call("ask_user_form", spec as Record<string, unknown>))
     yield* h.waitUntil(count)
+
     return fiber
   })
 
@@ -41,6 +44,7 @@ const answered = (h: Harness, action: "submit" | "chat") =>
   Effect.gen(function* () {
     const fiber = yield* ask(h)
     yield* h.call("form_answer", { formKey: form.key, action, ...(action === "submit" ? { values: initialValues(form.spec) } : {}) })
+
     return yield* Fiber.join(fiber)
   })
 
@@ -162,11 +166,13 @@ describe("SPEC-TOOL-005 画面からの回答", () => {
     withHarness((h) =>
       Effect.gen(function* () {
         const fiber = yield* ask(h)
+
         const bad = yield* h.call("form_answer", {
           formKey: form.key,
           action: "submit",
           values: { ...initialValues(form.spec), attendees: 9999 }
         })
+
         assert.equal(bad.isError, true)
         assert.match(text(bad), /attendees/)
         assert.equal(fiber.pollUnsafe(), undefined)

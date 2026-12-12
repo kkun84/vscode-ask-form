@@ -12,6 +12,7 @@ test("SPEC-REL-001 CLIが配布種別と対象版の説明を出力し不備を�
   const cwd = await mkdtemp(join(tmpdir(), "release-check-"))
   const env = { ...process.env }
   delete env["GITHUB_OUTPUT"]
+
   try {
     await writeFile(join(cwd, "package.json"), JSON.stringify({ version: "0.1.0" }))
     await writeFile(join(cwd, "CHANGELOG.md"), "## 0.1.0\n\n- 新機能\n\n## 0.0.0\n\n- 旧版\n")

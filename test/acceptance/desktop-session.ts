@@ -11,17 +11,21 @@ export const desktopSession = async (llm: StubModel, profile: string, log: strin
     { executable: electron(), extension, driver, vsix },
     { llm, log, profile, locale: "en", query, settings: localHarness, autostart: false }
   )
+
   const window = await fitWindow(app, size)
   window.context().setDefaultTimeout(30_000)
+
   return { window, events: lines(log), pid: app.process().pid, close: () => closeApp(app) }
 }
 
 const modelOffered = (window: Page): Promise<true> => {
   const empty = window.locator(".interactive-input-part").getByText("Models", { exact: true })
   let offered = 0
+
   return until(
     async () => {
       offered = (await empty.isVisible().catch(() => true)) ? 0 : offered + 1
+
       return offered >= 3 ? (true as const) : null
     },
     "the chat offers the stub model",
@@ -31,6 +35,7 @@ const modelOffered = (window: Page): Promise<true> => {
 
 export const sshSession = async (llm: StubModel, profile: string, log: string, query: string): Promise<Running> => {
   const remote = await sshWindow(profile)
+
   const app = await launchVscode(
     { executable: electron(), extension, driver, vsix },
     {
@@ -45,8 +50,10 @@ export const sshSession = async (llm: StubModel, profile: string, log: string, q
       settings: { ...localHarness, ...remote.settings }
     }
   )
+
   const window = await fitWindow(app, size)
   window.context().setDefaultTimeout(30_000)
+
   return {
     window,
     events: lines(log),

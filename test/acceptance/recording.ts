@@ -6,6 +6,7 @@ import { sleep } from "./frames.ts"
 
 export const run = (command: string, args: ReadonlyArray<string>): void => {
   const result = spawnSync(command, args, { encoding: "utf8" })
+
   if (result.status !== 0) {
     throw new Error(`${command} failed: ${result.stderr}`)
   }
@@ -58,9 +59,11 @@ export class Recorder {
       lines.push(`file '${frame.file}'`, `duration ${Math.max(0.001, next - frame.at).toFixed(4)}`)
     })
     const last = this.frames.at(-1)
+
     if (last !== undefined) {
       lines.push(`file '${last.file}'`)
     }
+
     const list = join(this.dir, "frames.txt")
     await writeFile(list, `${lines.join("\n")}\n`)
     run("ffmpeg", [
@@ -95,19 +98,24 @@ interface Point {
 
 const center = async (target: Locator): Promise<Point> => {
   await target.waitFor()
+
   if (
     await target.evaluate((element) => {
       const box = element.getBoundingClientRect()
+
       return box.top < 0 || box.bottom > element.ownerDocument.documentElement.clientHeight
     })
   ) {
     await target.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "smooth" }))
     await sleep(600)
   }
+
   const box = await target.boundingBox()
+
   if (box === null) {
     throw new Error("the target is not visible")
   }
+
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 
@@ -140,14 +148,18 @@ export class Pointer {
         const layer = document.querySelector<HTMLElement>(host) ?? document.body
         const fixed = layer === document.body
         const position = fixed ? "fixed" : "absolute"
+
         const local = (x: number, y: number) => {
           if (fixed) {
             return { x, y }
           }
+
           const rect = layer.getBoundingClientRect()
           const k = rect.width / layer.offsetWidth
+
           return { x: (x - rect.left) / k, y: (y - rect.top) / k }
         }
+
         const tip = { x: size / 3, y: size / 6 }
         const move = "transform 600ms cubic-bezier(.4,0,.2,1)"
         const namespace = "http://www.w3.org/2000/svg"
@@ -166,16 +178,20 @@ export class Pointer {
         svg.style.cssText = `width:${size}px;height:${size}px;pointer-events:none;transform-origin:${tip.x}px ${tip.y}px;transition:transform 120ms ease-out`
         layer.append(pointer)
         const dots: Array<HTMLElement> = []
+
         const circle = (point: { x: number; y: number }, diameter: number, css: string) => {
           const element = document.createElement("div")
           element.style.cssText = `position:${position};left:${point.x}px;top:${point.y}px;width:${diameter}px;height:${diameter}px;margin:${-diameter / 2}px 0 0 ${-diameter / 2}px;border-radius:50%;z-index:2147483646;pointer-events:none;${css}`
           layer.append(element)
+
           return element
         }
+
         const unpress = () => {
           dots.splice(0).forEach((dot) => dot.remove())
           svg.style.transform = ""
         }
+
         const pointerApi: PointerApi = {
           place(x, y, ease) {
             const point = local(x, y)
@@ -190,21 +206,25 @@ export class Pointer {
             const point = local(x, y)
             svg.style.transform = "scale(.82)"
             dots.push(circle(point, size * 0.8, "background:rgba(255,210,63,.45);border:3px solid #ffd23f"))
+
             const ring = circle(
               point,
               size * 2.4,
               "border:4px solid #ffd23f;transition:transform 650ms ease-out,opacity 650ms ease-out;transform:scale(.2);opacity:1"
             )
+
             requestAnimationFrame(() => {
               ring.style.transform = "scale(1)"
               ring.style.opacity = "0"
             })
             setTimeout(() => ring.remove(), 900)
+
             if (!keep) {
               setTimeout(unpress, 260)
             }
           }
         }
+
         ;(window as unknown as { askPointer: PointerApi }).askPointer = pointerApi
       },
       { d: pointerPath, start, ...this.look }
@@ -229,6 +249,7 @@ export class Pointer {
   async pointAt(target: Locator): Promise<void> {
     await target.waitFor()
     const box = await target.boundingBox()
+
     if (box !== null) {
       await this.place(
         { x: box.x + Math.min(box.width * 0.85, box.width - 6), y: box.y + Math.min(box.height * 0.75, box.height - 4) },

@@ -17,6 +17,7 @@ const start = async () => {
   const { vscode, recorder } = createVscode()
   const { context, dispose } = fakeContext()
   await loadBundle(nodeBundle, vscode).activate(context)
+
   return { recorder, dispose }
 }
 
@@ -59,11 +60,14 @@ describe("SPEC-TOOL-001 質問のツール", () => {
         readonly configuration: { readonly properties: Record<string, unknown> }
       }
     }>()
+
     const declared = manifest.contributes.languageModelTools.find((item) => item.name === toolName)
     assert.equal(declared?.when, undefined)
+
     for (const builtIn of ["askQuestions", "ask_user", "AskUserQuestion", "request_user_input"]) {
       assert.ok(declared?.modelDescription.includes(builtIn), builtIn)
     }
+
     assert.equal("mcpServerDefinitionProviders" in manifest.contributes, false)
     assert.equal("askUserForm.mcp.enabled" in manifest.contributes.configuration.properties, false)
   })
@@ -99,9 +103,11 @@ const loaded = () => {
   const { context } = fakeContext()
   loadBundle(nodeBundle, vscode).activate(context)
   const tool = recorder.tools.get(toolName)
+
   if (tool === undefined) {
     throw new Error("the tool is missing")
   }
+
   return { recorder, tool }
 }
 
@@ -112,6 +118,7 @@ const askOnWeb = () => {
   const { recorder, tool } = loaded()
   const source = cancellation()
   const pending = tool.invoke({ input: eventSpec }, source.token)
+
   return { recorder, pending, panel: recorder.panels[0], source }
 }
 
@@ -167,6 +174,7 @@ describe("SPEC-EXT-004 パネルのフォーム", () => {
     const manifest = await readManifest<{
       readonly contributes: { readonly languageModelTools: ReadonlyArray<{ readonly name: string }> }
     }>()
+
     for (const tool of manifest.contributes.languageModelTools) {
       assert.match(tool.name, /^[\w-]+$/)
       assert.doesNotMatch(tool.name, /^(?:vscode_|copilot_)/)
@@ -184,6 +192,7 @@ describe("SPEC-EXT-004 回答後のパネル", () => {
     },
     { name: "送信するとパネルを閉じ、チャットにフォーカスを移さない", action: "submit", status: "submitted", commands: [] }
   ]
+
   for (const { name, action, status, commands } of cases) {
     it(`SPEC-EXT-004 ${name}`, async () => {
       const asked = askOnWeb()
@@ -241,14 +250,17 @@ describe("SPEC-EXT-004 回答後のパネル", () => {
 
 const settingsOf = (presets: unknown) => {
   const { recorder, tool } = loaded()
+
   if (presets !== undefined) {
     recorder.changeSetting("askUserForm.commentPresets", presets)
   }
+
   void tool.invoke({ input: eventSpec }, cancellation().token)
   const panel = recorder.panels[0]
   panel?.receive({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "form_settings", arguments: {} } })
   const reply = panel?.sent.find((message) => message["id"] === 7) as { readonly result: { readonly structuredContent: unknown } }
   panel?.dispose()
+
   return reply.result.structuredContent
 }
 
@@ -292,6 +304,7 @@ describe("SPEC-EXT-005 起動とサイズ", () => {
     const manifest = await readManifest<{
       readonly activationEvents: ReadonlyArray<string>
     }>()
+
     assert.equal(manifest.activationEvents.includes("*"), false)
     assert.equal(manifest.activationEvents.includes("onStartupFinished"), true)
     const budgets = JSON.parse(await readFile(new URL("../../budgets.json", import.meta.url), "utf8")) as { readonly activationMs: number }

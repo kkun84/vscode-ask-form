@@ -16,6 +16,7 @@ export interface Take {
 
 const viewport = { width: 1536, height: 864 }
 const scale = 1.25
+
 const style = `
 html, body { margin: 0; width: ${viewport.width}px; height: ${viewport.height}px; overflow: hidden; }
 body { font-family: "Noto Sans CJK JP", "Noto Sans JP", sans-serif; color: #f5f1e6;
@@ -108,12 +109,15 @@ const build = (page: Page) =>
       document.head.append(sheet)
       document.body.insertAdjacentHTML("beforeend", html)
       const frame = document.querySelector<HTMLIFrameElement>("iframe#form")
+
       if (frame !== null) {
         document.querySelector("#pane")?.append(frame)
       }
+
       setInterval(() => {
         const app = frame?.contentDocument?.querySelector("#app")
         const height = app === null || app === undefined ? undefined : Math.ceil(app.getBoundingClientRect().bottom) + 12
+
         if (frame !== null && height !== undefined && height > 0) {
           frame.style.height = `${height}px`
         }
@@ -131,6 +135,7 @@ const caption = (page: Page, index: number) =>
       box?.classList.add("swap")
       const step = box?.querySelector(".step")
       const text = box?.querySelector(".text")
+
       if (step && text) {
         step.textContent = item.step
         text.innerHTML = item.text
@@ -146,10 +151,12 @@ const append = (page: Page, html: string) =>
 
 const stream = async (page: Page, id: string, text: string): Promise<void> => {
   await append(page, `<div class="assistant" id="${id}"></div>`)
+
   for (let index = 0; index < text.length; index += 3) {
     await page.evaluate(
       (part) => {
         const target = document.querySelector(`#${part.id}`)
+
         if (target !== null) {
           target.textContent += part.chunk
         }
@@ -165,13 +172,17 @@ const focusOn = async (page: Page, target: Locator | null, label = ""): Promise<
   await page.evaluate(
     ({ rect, text }) => {
       const focus = document.querySelector<HTMLElement>("#focus")
+
       if (focus === null) {
         return
       }
+
       if (rect === null) {
         focus.classList.remove("on")
+
         return
       }
+
       Object.assign(focus.style, {
         left: `${rect.x - 8}px`,
         top: `${rect.y - 8}px`,
@@ -179,9 +190,11 @@ const focusOn = async (page: Page, target: Locator | null, label = ""): Promise<
         height: `${rect.height + 16}px`
       })
       const tag = focus.querySelector<HTMLElement>(".label")
+
       if (tag !== null) {
         tag.textContent = text
       }
+
       const view = document.querySelector<HTMLElement>("#viewport")?.getBoundingClientRect()
       const height = tag?.getBoundingClientRect().height ?? 0
       const frame = focus.getBoundingClientRect()
@@ -189,13 +202,16 @@ const focusOn = async (page: Page, target: Locator | null, label = ""): Promise<
       const below = view !== undefined && height + 10 <= view.bottom - frame.bottom
       focus.classList.toggle("below", !above && below)
       focus.classList.toggle("inside", !above && !below)
+
       if (tag !== null && view !== undefined) {
         tag.style.left = ""
         const over = tag.getBoundingClientRect().right - view.right + 10
+
         if (over > 0) {
           tag.style.left = `${tag.offsetLeft - over}px`
         }
       }
+
       focus.classList.add("on")
     },
     { rect: box, text: label }
@@ -204,11 +220,14 @@ const focusOn = async (page: Page, target: Locator | null, label = ""): Promise<
 
 const boxOf = async (...targets: ReadonlyArray<Locator>) => {
   const boxes = (await Promise.all(targets.map((target) => target.boundingBox()))).filter((box) => box !== null)
+
   if (boxes.length === 0) {
     return null
   }
+
   const left = Math.min(...boxes.map((box) => box.x))
   const top = Math.min(...boxes.map((box) => box.y))
+
   return {
     x: left,
     y: top,
@@ -240,6 +259,7 @@ const readRig = (page: Page): Promise<Rig> =>
   page.evaluate(() => {
     const rect = document.querySelector<HTMLElement>("#viewport")?.getBoundingClientRect()
     const room = document.querySelector<HTMLElement>(".window")
+
     return {
       view: { x: rect?.x ?? 0, y: rect?.y ?? 0, width: rect?.width ?? 0, height: rect?.height ?? 0 },
       state: (window as unknown as { lens?: Lens }).lens ?? { s: 1, x: 0, y: 0 },
@@ -251,7 +271,9 @@ const applyLens = (page: Page, next: Lens, cut: boolean) =>
   page.evaluate(
     ({ lens: value, cut: instant }) => {
       const lens = document.querySelector<HTMLElement>("#camera")
+
       ;(window as unknown as { lens?: Lens }).lens = value
+
       if (lens !== null) {
         lens.style.transition = instant ? "none" : ""
         lens.style.transform = `translate(${value.x}px, ${value.y}px) scale(${value.s})`
@@ -263,6 +285,7 @@ const applyLens = (page: Page, next: Lens, cut: boolean) =>
 const union = (a: Box, b: Box): Box => {
   const x = Math.min(a.x, b.x)
   const y = Math.min(a.y, b.y)
+
   return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y }
 }
 
@@ -271,6 +294,7 @@ const visible = ({ view, state, room }: Rig): Box => {
   const y = Math.max(0, -state.y / state.s)
   const right = Math.min((view.width - state.x) / state.s, room.width)
   const bottom = Math.min((view.height - state.y) / state.s, room.height)
+
   return { x, y, width: Math.max(0, right - x), height: Math.max(0, bottom - y) }
 }
 
@@ -278,6 +302,7 @@ const contains = (box: Box, x: number, y: number) => x > box.x && x < box.x + bo
 
 const goalOf = (rig: Rig, rect: Box | null, pad: number, top: number): Box => {
   const { view, state, room } = rig
+
   const local =
     rect === null
       ? { x: 0, y: 0, width: room.width, height: room.height }
@@ -287,6 +312,7 @@ const goalOf = (rig: Rig, rect: Box | null, pad: number, top: number): Box => {
           width: rect.width / state.s,
           height: rect.height / state.s
         }
+
   return { x: local.x - pad, y: local.y - pad - top, width: local.width + pad * 2, height: local.height + pad * 2 + top }
 }
 
@@ -303,33 +329,42 @@ const aim = async (page: Page, rect: Box | null, pad: number, most: number, stil
   const x = (view.width - frame.width * s) / 2 - frame.x * s
   const y = (view.height - frame.height * s) / 2 - frame.y * s
   await applyLens(page, { s, x: inside(x, view.width, rig.room.width * s), y: inside(y, view.height, rig.room.height * s) }, still)
+
   return far
 }
 
 const camera = async (page: Page, targets: ReadonlyArray<Locator>, pad: number, most: number, still = false, top = 0): Promise<void> => {
   const rect = targets.length === 0 ? null : await boxOf(...targets)
+
   if (await aim(page, rect, pad, most, still, top)) {
     await sleep(750)
     await camera(page, targets, pad, most, still, top)
+
     return
   }
+
   await sleep(still ? 50 : 800)
 }
 
 const reveal = async (page: Page, targets: ReadonlyArray<Locator>): Promise<void> => {
   const rect = await boxOf(...targets)
+
   if (rect === null) {
     return
   }
+
   await page.evaluate((target) => {
     const pane = document.querySelector<HTMLElement>("#pane")
+
     if (pane === null) {
       return
     }
+
     const view = pane.getBoundingClientRect()
     const k = view.width / pane.offsetWidth
     const top = (target.y - view.top) / k
     const bottom = (target.y + target.height - view.top) / k
+
     if (top < 0 || bottom > pane.clientHeight) {
       pane.scrollBy({ top: top < 0 ? top - 40 : Math.min(top - 40, bottom - pane.clientHeight + 40), behavior: "smooth" })
     }
@@ -341,6 +376,7 @@ const typeInto = async (page: Page, recorder: Recorder, text: string, delay: num
   for (const character of text) {
     await page.evaluate((c) => {
       const box = document.querySelector("#input .text")
+
       if (box !== null) {
         box.textContent += c
       }
@@ -356,10 +392,12 @@ const send = async (page: Page, pointer: Pointer, html: string): Promise<void> =
     document.querySelector("#messages")?.insertAdjacentHTML("beforeend", content)
     const text = document.querySelector("#input .text")
     const chips = document.querySelector("#input .chips")
+
     if (text !== null && chips !== null) {
       text.textContent = ""
       chips.textContent = ""
     }
+
     document.querySelector("#input")?.classList.remove("focus")
   }, html)
 }
@@ -380,9 +418,11 @@ const openPanel = (page: Page, title: string) =>
     tab.className = "tab"
     tab.innerHTML = '<span class="icon"></span><span class="name"></span><span class="close">×</span>'
     const label = tab.querySelector(".name")
+
     if (label !== null) {
       label.textContent = name
     }
+
     document.querySelector(".tabs")?.append(tab)
     document.querySelector("#pane")?.classList.add("open")
     document.querySelector("#waiting")?.classList.add("on")
@@ -394,9 +434,11 @@ const closePanel = (page: Page) =>
     document.querySelector("#pane")?.classList.remove("open")
     document.querySelector("#tool")?.classList.add("done")
     const label = document.querySelector("#tool-label")
+
     if (label !== null) {
       label.textContent = "Ask User Form を実行しました"
     }
+
     document.querySelector("#waiting")?.classList.remove("on")
   })
 
@@ -484,15 +526,18 @@ export const captureStage = async (work: string): Promise<Take> => {
   await mkdir(frames, { recursive: true })
   const server = await startServer()
   const browser = await chromium.launch({ args: ["--no-sandbox"] })
+
   try {
     const page = await browser.newPage({ viewport, deviceScaleFactor: scale })
     await openForm(page, server, { args: todoSpec, context: themeContext("dark") })
     await build(page)
     await sleep(800)
     const frame = page.frame({ url: /form\.html$/ })
+
     if (frame === null) {
       throw new Error("the form frame is missing")
     }
+
     await frame.locator("form.card").waitFor({ state: "attached" })
     await page.evaluate(() => document.fonts.ready)
     const recorder = new Recorder(page, frames)
@@ -508,6 +553,7 @@ export const captureStage = async (work: string): Promise<Take> => {
     await recorder.stop(video, `scale=${size.width}:${size.height}:flags=lanczos`)
     const take: Take = { video, size, marks: recorder.marks }
     await writeFile(join(work, "stage.json"), JSON.stringify(take, undefined, 2))
+
     return take
   } finally {
     await browser.close()

@@ -8,6 +8,7 @@ class Emitter<T> {
 
   readonly event = (listener: Listener<T>) => {
     this.listeners.push(listener)
+
     return { dispose: () => (this.listeners = this.listeners.filter((item) => item !== listener)) }
   }
 
@@ -68,6 +69,7 @@ export interface FakeToken {
 export const cancellation = (): { readonly token: FakeToken; readonly cancel: () => void; readonly listeners: () => number } => {
   const emitter = new Emitter<void>()
   let cancelled = false
+
   return {
     token: {
       get isCancellationRequested() {
@@ -126,6 +128,7 @@ const createPanel = (title: string): FakePanel & { readonly api: unknown } => {
   const disposed = new Emitter<void>()
   const sent: Array<Record<string, unknown>> = []
   let html = ""
+
   const webview = {
     get html() {
       return html
@@ -135,18 +138,23 @@ const createPanel = (title: string): FakePanel & { readonly api: unknown } => {
     },
     postMessage: (message: Record<string, unknown>) => {
       sent.push(message)
+
       return Promise.resolve(true)
     },
     onDidReceiveMessage: received.event
   }
+
   const state = { revealed: 0, disposed: false }
+
   const dispose = () => {
     if (state.disposed) {
       return
     }
+
     state.disposed = true
     disposed.fire()
   }
+
   return {
     title,
     html: () => html,
@@ -160,6 +168,7 @@ const createPanel = (title: string): FakePanel & { readonly api: unknown } => {
         if (state.disposed) {
           throw new Error("Webview is disposed")
         }
+
         return webview
       },
       onDidDispose: disposed.event,
@@ -175,6 +184,7 @@ interface ConfigEvent {
 const createRecorder = (): Omit<Recorder, "run" | "configListeners"> & { readonly configChanged: Emitter<ConfigEvent> } => {
   const configChanged = new Emitter<ConfigEvent>()
   const settings = new Map<string, unknown>()
+
   return {
     commands: [],
     status: [],
@@ -192,18 +202,22 @@ const createRecorder = (): Omit<Recorder, "run" | "configListeners"> & { readonl
 
 const commandsOf = (recorder: Omit<Recorder, "run" | "configListeners">) => {
   const registered = new Map<string, () => void>()
+
   return {
     registerCommand: (command: string, handler: () => void) => {
       registered.set(command, handler)
+
       return { dispose: () => registered.delete(command) }
     },
     executeCommand: (command: string, ...args: ReadonlyArray<unknown>) => {
       const handler = registered.get(command)
+
       if (handler === undefined) {
         recorder.commands.push({ command, args })
       } else {
         handler()
       }
+
       return recorder.settings.get("test.commandsFail") === true
         ? Promise.reject(new Error("No default agent contributed"))
         : Promise.resolve()
@@ -214,6 +228,7 @@ const commandsOf = (recorder: Omit<Recorder, "run" | "configListeners">) => {
 export const createVscode = (language = "ja"): { readonly vscode: unknown; readonly recorder: Recorder } => {
   const recorder = createRecorder()
   const configChanged = recorder.configChanged
+
   const vscode = {
     EventEmitter: Emitter,
     McpHttpServerDefinition,
@@ -233,6 +248,7 @@ export const createVscode = (language = "ja"): { readonly vscode: unknown; reado
       createStatusBarItem: () => {
         const item: StatusItem & Record<string, unknown> = { visible: false, text: "" }
         recorder.status.push(item)
+
         return Object.assign(item, {
           show: () => (item.visible = true),
           hide: () => (item.visible = false),
@@ -242,6 +258,7 @@ export const createVscode = (language = "ja"): { readonly vscode: unknown; reado
       createWebviewPanel: (_type: string, title: string) => {
         const panel = createPanel(title)
         recorder.panels.push(panel)
+
         return panel.api
       }
     },
@@ -255,14 +272,17 @@ export const createVscode = (language = "ja"): { readonly vscode: unknown; reado
     lm: {
       registerTool: (name: string, tool: Recorder["tools"] extends Map<string, infer T> ? T : never) => {
         recorder.tools.set(name, tool)
+
         return { dispose: () => recorder.tools.delete(name) }
       },
       registerMcpServerDefinitionProvider: (id: string, provider: Recorder["providers"] extends Map<string, infer T> ? T : never) => {
         recorder.providers.set(id, provider)
+
         return { dispose: () => recorder.providers.delete(id) }
       }
     }
   }
+
   return {
     vscode,
     recorder: {
@@ -279,20 +299,25 @@ export interface ExtensionModule {
 
 export const loadBundle = (path: string, vscode: unknown): ExtensionModule => {
   const nodeRequire = createRequire(path)
+
   const require = (request: string): unknown => {
     if (request === "vscode") {
       return vscode
     }
+
     return nodeRequire(request)
   }
+
   const module = { exports: {} }
   const run = new Function("module", "exports", "require", readFileSync(path, "utf8")) as (m: unknown, e: unknown, r: unknown) => void
   run(module, module.exports, require)
+
   return module.exports as ExtensionModule
 }
 
 export const fakeContext = () => {
   const subscriptions: Array<{ readonly dispose: () => unknown }> = []
+
   return {
     context: { subscriptions },
     dispose: () => Promise.all(subscriptions.map((item) => item.dispose()))

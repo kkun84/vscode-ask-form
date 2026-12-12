@@ -19,9 +19,11 @@ const gapAdvice =
 
 const decode = (value: unknown): MutationReport => {
   const decoded = decodeReport(value)
+
   if ("problem" in decoded) {
     throw new Error(decoded.problem)
   }
+
   return decoded.report
 }
 
@@ -39,6 +41,7 @@ const files = {
 
 const problem = (value: unknown) => {
   const decoded = decodeReport(value)
+
   return "problem" in decoded ? decoded.problem : undefined
 }
 
@@ -76,6 +79,7 @@ test("DES-TOOLS-003 検出できなくなったミュータントは、検出で
       { kind: "detectionRegression", key: "weak", previousKillers: ["test/unit/form.test.ts#境界", "test/unit/form.test.ts#上限"] }
     ])
   )
+
   assert.deepEqual(review, {
     lines: [
       `::error file=src/core/form.ts,line=12,title=テストが弱くなった::変わっていないコードのミュータントweak(EqualityOperatorでa > bに置き換え)を、前は「test/unit/form.test.ts#境界」、「test/unit/form.test.ts#上限」が検出していましたが、今はどのテストも検出しません。${regressionAdvice}`,
@@ -92,6 +96,7 @@ test("DES-TOOLS-003 位置の分からないミュータントはファイルを
       { kind: "detectionRegression", key: "weak", previousKillers: "test" }
     ])
   )
+
   assert.deepEqual(review.lines.slice(0, 2), [
     `::error title=テストが弱くなった::変わっていないコードのミュータントgoneを、前はテストが検出していましたが、今はどのテストも検出しません。${regressionAdvice}`,
     `::error file=src/core/form.ts,line=12,title=テストが弱くなった::変わっていないコードのミュータントweak(EqualityOperatorでa > bに置き換え)を、前はテストが検出していましたが、今はどのテストも検出しません。${regressionAdvice}`
@@ -202,6 +207,7 @@ test("DES-TOOLS-003 分岐点では集めていたテストファイルが残っ
     new Map(),
     () => true
   )
+
   assert.equal(review.exitCode, 1)
   assert.deepEqual(review.lines, [
     "::error file=test/unit/b.test.ts,title=テストファイルを集めなくなった::test/unit/b.test.tsは、分岐点のVitestの設定では集めていましたが、今の設定では集めません。ファイルは残っているので、テストを外して弱めた変更として失敗にします。Vitestのinclude、exclude、projectsを戻してください。"
@@ -219,10 +225,12 @@ test("DES-TOOLS-003 分岐点では対象だったソースファイルが残っ
 test("DES-TOOLS-003 消したファイルと、改名した先を集めているファイルは失敗にしない", () => {
   const base = scope(["test/unit/old.test.ts", "test/unit/gone.test.ts"], ["src/core/old.ts", "src/core/gone.ts"])
   const current = scope(["test/unit/new.test.ts"], ["src/core/new.ts"])
+
   const renames = new Map([
     ["test/unit/old.test.ts", "test/unit/new.test.ts"],
     ["src/core/old.ts", "src/core/new.ts"]
   ])
+
   assert.deepEqual(reviewScope(base, current, renames, exists), { lines: [], exitCode: 0 })
   assert.equal(reviewScope(base, scope([], ["src/core/new.ts"]), renames, exists).lines.length, 1)
 })
@@ -238,6 +246,7 @@ test("DES-TOOLS-003 判定の全体の出力から、判定が自前で出した
     "::error file=src/b.ts,title=ミューテーションテストの対象から外れた::w",
     "テストが弱くなった箇所: 0件"
   ].join("\n")
+
   assert.deepEqual(summarize(output, true), {
     lines: [
       "判定の結果: 失敗 3件(うちテストが弱くなった箇所 1件)、警告 3件(うち何も検出しない新しいテスト 1件、テストが検出できないミュータント 1件、消したテスト 0件、人が確かめる変更 1件)"
@@ -284,11 +293,13 @@ test("DES-TOOLS-003 消したテストを1件ずつ警告にし、終了コー�
     }),
     new Map([["test/unit/clamp.test.ts", "test/unit/limits.test.ts"]])
   )
+
   assert.equal(review.exitCode, 1)
   assert.deepEqual(review.lines.slice(1), [
     "::warning file=test/unit/form.test.ts,title=テストを消した::test/unit/form.test.ts#重複を消しました。消したテストが検出していたミュータントは、他のテストも検出しているので、失敗にはしません。意図した削除かを、人が確かめてください。",
     "::warning file=test/unit/name.test.ts,title=テストの題が変わったか、テストを消した::test/unit/name.test.ts#古い題が無くなり、同じファイルに「test/unit/name.test.ts#新しい題」が増えました。題を変えただけなら問題ありません。消したのなら、検出していたミュータントは他のテストも検出しているので失敗にはしませんが、意図した削除かを、人が確かめてください。"
   ])
+
   const removedOnly = reviewFindings(
     decode({
       schemaVersion: "2",
@@ -298,6 +309,7 @@ test("DES-TOOLS-003 消したテストを1件ずつ警告にし、終了コー�
       files
     })
   )
+
   assert.equal(removedOnly.exitCode, 0)
   assert.deepEqual(summarize(removedOnly.lines.join("\n"), false), {
     lines: [

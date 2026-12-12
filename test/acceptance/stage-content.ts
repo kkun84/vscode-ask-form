@@ -1,4 +1,5 @@
 export const query = "TODOアプリを新しく作りたいです。設定をフォームで聞いてください。"
+
 export const reply =
   "ありがとうございます。画面はReact、データはサーバーに保存し、ポート3000でログイン付きにします。src/server.tsとsrc/App.tsxから作り始めます。"
 

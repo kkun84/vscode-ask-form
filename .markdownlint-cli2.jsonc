@@ -1,6 +1,6 @@
 {
   "globs": ["**/*.md"],
-  "ignores": ["node_modules/**", "dist/**", "test-results/**", ".mutator/**", ".mutator-base/**"],
+  "ignores": ["node_modules/**", "dist/**", "test-results/**", ".mutator/**", ".mutator-base/**", "tools/oxlint/anti-slop/**"],
   "gitignore": true,
   "config": {
     "default": true,

@@ -73,12 +73,15 @@ export const launchVscode = async (paths: VscodePaths, options: LaunchOptions): 
   const user = join(options.profile, "user")
   await prepareProfile(user, options.settings ?? {})
   const env: Record<string, string> = {}
+
   for (const [key, value] of Object.entries(process.env)) {
     if (value !== undefined && key !== "ELECTRON_RUN_AS_NODE" && !agentVariable.test(key)) {
       env[key] = value
     }
   }
+
   install(paths, options, env)
+
   return electron.launch({
     executablePath: paths.executable,
     args: [
@@ -118,6 +121,7 @@ export const fitWindow = async (app: ElectronApplication, size: { readonly width
       browserWindow.setBounds({ x: 0, y: 0, ...bounds })
     }
   }, size)
+
   return window
 }
 
@@ -129,6 +133,7 @@ export const closeApp = async (app: ElectronApplication): Promise<void> => {
       .catch(() => false),
     sleep(10_000).then(() => false)
   ])
+
   if (!closed) {
     app.process().kill("SIGKILL")
   }
@@ -142,6 +147,7 @@ export const cleanUp = async (
   if (app !== undefined) {
     await closeApp(app)
   }
+
   await llm.close()
   await rm(profile, { recursive: true, force: true, maxRetries: 3 })
 }

@@ -29,6 +29,7 @@ test("DES-REL-001 SemVerの数字3組以外とタグの不一致を拒否する"
     assert.throws(() => checkRelease(version, `v${version}`, `## ${version}\n- 変更`), /plain major.minor.patch/)
     assert.throws(() => prepareRelease(version, "## 未リリース\n- 変更"), /plain major.minor.patch/)
   }
+
   for (const tag of ["", "0.1.0", "v0.2.0"]) {
     assert.throws(() => checkRelease("0.1.0", tag, "## 0.1.0\n- 変更"), /Tag must match/)
   }
@@ -38,11 +39,13 @@ test("DES-REL-001 対象版の見出しと空でない箇条書きを必須に�
   for (const changelog of ["", "## 0.1.00\n- 別版", "## 0.1.0\n文章", "## 0.1.0\n-   \n## 0.0.0\n- 過去", "### 0.1.0\n- 変更"]) {
     assert.throws(() => checkRelease("0.1.0", "v0.1.0", changelog), /CHANGELOG/)
   }
+
   assert.equal(checkRelease("0.1.0", "v0.1.0", "## 0.1.0\r\n\r\n* 変更\r\n").notes, "* 変更")
 })
 
 test("DES-REL-001 未リリースの項目を次のプレリリースの版にする", () => {
   const changelog = "# 変更履歴\n\n## 未リリース\n\n### 追加\n\n- 新機能\n\n## 0.3.0\n\n- 過去\n"
+
   for (const [version, next] of [
     ["0.3.0", "0.3.1"],
     ["0.3.9", "0.3.10"],
@@ -54,6 +57,7 @@ test("DES-REL-001 未リリースの項目を次のプレリリースの版に�
       changelog: `# 変更履歴\n\n## 未リリース\n\n## ${next}\n\n### 追加\n\n- 新機能\n\n## 0.3.0\n\n- 過去\n`
     })
   }
+
   assert.equal(
     prepareRelease("0.3.1", "## 0.3.1\r\n- 済み\r\n## 未リリース\r\n\r\n- 次\r\n")?.changelog,
     "## 0.3.1\n- 済み\n## 未リリース\n\n## 0.3.2\n\n- 次\n"

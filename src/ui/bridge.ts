@@ -46,6 +46,7 @@ const originOf = (target: Window): string | undefined => {
 
 const channelTo = (target: Window) => {
   let origin = originOf(target)
+
   return {
     post: (message: Record<string, unknown>) =>
       target.postMessage({ jsonrpc: "2.0", ...message }, origin === "null" ? "*" : (origin ?? "*")),
@@ -54,10 +55,13 @@ const channelTo = (target: Window) => {
         if (event.source !== target || (origin !== undefined && event.origin !== origin)) {
           return
         }
+
         const message = event.data
+
         if (message === null || typeof message !== "object" || message.jsonrpc !== "2.0") {
           return
         }
+
         origin ??= event.origin
         receive(message)
       })
@@ -80,10 +84,13 @@ export const connect = (handlers: BridgeHandlers, target: Window = window.parent
 
   const settle = (message: Message & { readonly id: number | string }) => {
     const waiter = pending.get(message.id)
+
     if (waiter === undefined) {
       return
     }
+
     pending.delete(message.id)
+
     if (message.error === undefined) {
       waiter.resolve(message.result)
     } else {
@@ -100,13 +107,17 @@ export const connect = (handlers: BridgeHandlers, target: Window = window.parent
 
   const onMessage = (message: Message) => {
     const { id, method } = message
+
     if (method === undefined) {
       if (id !== undefined) {
         settle({ ...message, id })
       }
+
       return
     }
+
     notifications[method]?.(message.params ?? {})
+
     if (acknowledged.has(method) && id !== undefined) {
       respond(id, {})
     }
@@ -120,10 +131,13 @@ export const connect = (handlers: BridgeHandlers, target: Window = window.parent
     protocolVersion
   }).then((result) => {
     const initialized = (result ?? {}) as { readonly hostContext?: HostContext }
+
     if (initialized.hostContext !== undefined) {
       handlers.onHostContext(initialized.hostContext)
     }
+
     post({ method: "ui/notifications/initialized", params: {} })
+
     return {
       callTool: (name, args) => request("tools/call", { name, arguments: args }) as Promise<ToolResult>,
       notifySize: (height) => post({ method: "ui/notifications/size-changed", params: { height } })

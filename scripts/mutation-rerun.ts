@@ -18,6 +18,7 @@ const isRow = (row: unknown): row is ReadonlyArray<unknown> & { readonly 0: stri
 
 export const snapshotRows = (snapshot: unknown): ReadonlyMap<string, SnapshotRow> => {
   const rows = typeof snapshot === "object" && snapshot !== null && "rows" in snapshot ? snapshot.rows : undefined
+
   return new Map(
     (Array.isArray(rows) ? rows : [])
       .filter((row) => isRow(row))
@@ -29,6 +30,7 @@ export type Deps = ReadonlyMap<string, ReadonlyArray<string>>
 
 export const snapshotDeps = (snapshot: unknown): Deps => {
   const deps = typeof snapshot === "object" && snapshot !== null && "deps" in snapshot ? snapshot.deps : undefined
+
   return new Map(
     typeof deps === "object" && deps !== null
       ? Object.entries(deps).map(
@@ -47,9 +49,11 @@ export const touchedTests = (
 ): ((test: string) => boolean) => {
   const tests = new Set(current.touchedTests)
   const changed = new Set(helpers)
+
   const files = new Set(
     deps.flatMap((graph) => [...graph].filter(([, list]) => list.some((dep) => changed.has(dep))).map(([file]) => file))
   )
+
   return (test) => tests.has(test) || files.has(testFileOf(test))
 }
 
@@ -61,10 +65,12 @@ export const unselectedCandidates = (
   touched: (test: string) => boolean
 ): ReadonlyArray<string> => {
   const reported = new Set(current.findings.filter((finding) => finding.kind === "detectionRegression").map((finding) => finding.key))
+
   return [...mutantsById(base).values()]
     .filter((mutant) => {
       const before = baseRows.get(mutant.id)
       const now = currentRows.get(mutant.id)
+
       return (
         mutant.status === "Killed" &&
         mutant.killedBy.some((test) => touched(test)) &&
@@ -97,14 +103,18 @@ const reviewMisses = (
 ): Review => {
   const killedBy = mutantsById(before)
   const after = mutantsById(rerun)
+
   const lines = keys.flatMap((key) => {
     const status = after.get(key)?.status ?? "結果なし"
+
     if (rerunDetected.has(status)) {
       return []
     }
+
     const { change, place } = placeMutant(placed, key)
     const killers = (killedBy.get(key)?.killedBy ?? []).map((killer) => `「${killer}」`).join("、") || "テスト"
     const miss = { key, status, change, killers, place }
+
     return [
       formatAnnotation(
         undetected.has(status)
@@ -113,6 +123,7 @@ const reviewMisses = (
       )
     ]
   })
+
   return { lines, exitCode: lines.length === 0 ? 0 : 1 }
 }
 
@@ -130,6 +141,7 @@ export const reviewRerun = (base: MutationReport, current: MutationReport, keys:
 
 export const reviewPending = (rows: ReadonlyMap<string, SnapshotRow>, where: string): Review => {
   const pending = [...rows].filter(([, row]) => row.status === "Pending").map(([key]) => key)
+
   return pending.length === 0
     ? { lines: [], exitCode: 0 }
     : {
@@ -162,10 +174,12 @@ const settingError = (title: string, message: string): ReadonlyArray<string> => 
 
 export const reviewSettings = (settings: CheckedSettings): Review => {
   const truncated = truncating.filter((key) => settings[key] !== undefined)
+
   const others = [
     ...foreign.filter((key) => settings[key] !== undefined),
     ...(settings.runner === undefined || settings.runner === "vitest" ? [] : ["runner"])
   ]
+
   const lines = [
     ...(truncated.length === 0
       ? []
@@ -186,11 +200,13 @@ export const reviewSettings = (settings: CheckedSettings): Review => {
           `mutatorの設定に${others.join("、")}があります。判定は、テストとミュータントの一覧をVitestの設定(vitestConfig)で作るので、別のテストの実行を使うと、外したテストを見つけられません。runnerは"vitest"にし、${foreign.join("、")}は設定から外してください。`
         ))
   ]
+
   return { lines, exitCode: lines.length === 0 ? 0 : 1 }
 }
 
 export const reviewNotRun = (output: string, where: string): Review => {
   const found = /^not run: .*$/m.exec(output)
+
   return found === null
     ? { lines: [], exitCode: 0 }
     : {
@@ -212,11 +228,13 @@ const decidedByTests = (mutant: MutantRecord | undefined) =>
 
 export const vanishCandidates = (listed: MutationReport, base: MutationReport): ReadonlyArray<string> => {
   const now = mutantsById(base)
+
   return [...mutantsById(listed).keys()].filter((key) => !decidedByTests(now.get(key))).toSorted()
 }
 
 export const vanishedKeys = (base: MutationReport, original: MutationReport, touched: (test: string) => boolean): ReadonlyArray<string> => {
   const now = mutantsById(base)
+
   return [...mutantsById(original).values()]
     .filter(
       (mutant) => mutant.status === "Killed" && mutant.killedBy.some((test) => touched(test)) && now.get(mutant.id)?.status !== "Killed"
@@ -232,11 +250,15 @@ export const reviewVanished = (
   rerun: MutationReport
 ): Review => {
   const now = mutantsById(base)
+
   const vanished = ({ key, change, killers }: Miss) => {
     const current = now.get(key)?.status
+
     return `ミュータント${key}${change}は、分岐点の設定(mutatorの設定と、tsconfig*.jsonやVitestの設定などの環境のファイル)では${killers}が検出していましたが、今の設定では${current === undefined ? "作られません" : `${current}になります`}。分岐点の設定で今のテストを実行すると、`
   }
+
   const split = "テストを弱めていないのに失敗する時は、設定の変更を、テストが読み込むソースの変更とは別のPRに分けてください。"
+
   return reviewMisses(
     original,
     original,

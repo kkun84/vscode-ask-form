@@ -100,10 +100,12 @@ const setUp = async ({ cwd, git }: GitRepo) => {
     await mkdir(join(cwd, file, ".."), { recursive: true })
     await copyFile(join(root, file), join(cwd, file))
   }
+
   for (const [file, content] of Object.entries(written)) {
     await mkdir(join(cwd, file, ".."), { recursive: true })
     await writeFile(join(cwd, file), content)
   }
+
   const install = spawnSync("pnpm", ["install", "--frozen-lockfile", "--offline", "--ignore-scripts"], { cwd, encoding: "utf8" })
   assert.equal(install.status, 0, install.stderr)
   git("add", ".")
@@ -117,6 +119,7 @@ const judge = (cwd: string, ...args: ReadonlyArray<string>) => {
     encoding: "utf8",
     env: { ...process.env, GITHUB_ACTIONS: "" }
   })
+
   return { status: result.status, output: `${result.stdout}\n${result.stderr}` }
 }
 
@@ -129,6 +132,7 @@ const branch = async (repo: GitRepo, name: string, change: () => void | Promise<
   await change()
   repo.git("add", "-A")
   repo.git("commit", "-q", "--allow-empty", "-m", name)
+
   return judge(repo.cwd)
 }
 
@@ -148,14 +152,18 @@ test("SPEC-EXT-005 一時のリポジトリで、テストを消すか弱める�
     assert.match(unchanged.output, /判定の結果: 失敗 0件\(うちテストが弱くなった箇所 0件\)/)
     assert.doesNotMatch(unchanged.output, /title=テストを消した/)
     passes(await branch(repo, "unrelated", () => edit(cwd, "README.md", (text) => `${text}\nmore\n`)))
+
     const added = await branch(repo, "added", () =>
       edit(cwd, "test/twice.test.ts", (text) => `${text}\ntest("0の2倍", () => {\n  expect(twice(0)).toBe(0)\n})\n`)
     )
+
     passes(added)
     assert.doesNotMatch(added.output, /title=テストを消した/)
+
     const moved = await branch(repo, "renamed", () => {
       repo.git("mv", "test/clamp.test.ts", "test/limits.test.ts")
     })
+
     passes(moved)
     assert.doesNotMatch(moved.output, /title=テストを消した|title=テストの題が変わった/)
     fails(
@@ -170,9 +178,11 @@ test("SPEC-EXT-005 一時のリポジトリで、テストを消すか弱める�
       ),
       /::error file=src\/names\.ts,line=1,title=テストが弱くなった::.*別に実行して確かめました/
     )
+
     const helper = await branch(repo, "helper", () =>
       edit(cwd, "test/support/expect.ts", (text) => text.replace('toBe("ng")', "toBeDefined()"))
     )
+
     fails(helper, /::error file=src\/names\.ts,line=1,title=テストが弱くなった::.*別に実行して確かめました/)
     assert.equal(helper.output.match(/判定の結果: /g)?.length, 1)
     assert.match(helper.output, /::error [^\n]*\n[^]*判定の結果: 失敗 1件\(うちテストが弱くなった箇所 1件\)/)
@@ -184,18 +194,22 @@ test("SPEC-EXT-005 一時のリポジトリで、他のテストも検出して�
     await setUp(repo)
     await edit(cwd, "test/twice.test.ts", (text) => `${text}\ntest("2倍をもう一度", () => {\n  expect(twice(3)).toBe(6)\n})\n`)
     git("commit", "-qam", "duplicate")
+
     const removed = await branch(repo, "removed-duplicate", () =>
       edit(cwd, "test/twice.test.ts", (text) => text.replace(/\ntest\("2倍をもう一度"[^]*?\n\}\)\n/, ""))
     )
+
     passes(removed)
     assert.match(
       removed.output,
       /::warning file=test\/twice\.test\.ts,title=テストを消した::test\/twice\.test\.ts#2倍をもう一度を消しました。.*意図した削除かを、人が確かめてください。/
     )
     assert.match(removed.output, /判定の結果: 失敗 0件\(うちテストが弱くなった箇所 0件\)、警告 \d+件\(.*消したテスト 1件/)
+
     const retitled = await branch(repo, "retitled", () =>
       edit(cwd, "test/twice.test.ts", (text) => text.replace('"2倍をもう一度"', '"3の2倍"'))
     )
+
     passes(retitled)
     assert.match(
       retitled.output,
@@ -258,6 +272,7 @@ test("SPEC-EXT-005 一時のリポジトリで、TypeScriptの設定で型の検
     const settingOnly = await branch(repo, "tsconfig-only", () => edit(cwd, "tsconfig.json", unused))
     passes(settingOnly)
     assert.match(settingOnly.output, /::warning file=tsconfig\.json,title=TypeScriptの設定が変わった::/)
+
     const literal = await branch(repo, "literal", async () => {
       await edit(cwd, "src/folder.ts", (text) => `${text}export const FOLDER: "notes" = DEFAULT_FOLDER\n`)
       await edit(
@@ -266,6 +281,7 @@ test("SPEC-EXT-005 一時のリポジトリで、TypeScriptの設定で型の検
         (text) => `${text}\ntest("空でない", () => {\n  expect(DEFAULT_FOLDER.length).toBeGreaterThan(0)\n})\n`
       )
     })
+
     passes(literal)
     assert.match(literal.output, /running 1 mutants that the changed tests detected at the base but mutator did not select/)
   }))
@@ -274,9 +290,11 @@ test("SPEC-EXT-005 一時のリポジトリで、テストや対象を集める�
   withGitRepo("mutation-diff-", async (repo) => {
     const { cwd } = repo
     await setUp(repo)
+
     const narrowedTests = await branch(repo, "narrowed-tests", () =>
       edit(cwd, "vitest.mutation.config.ts", (text) => text.replace("test/**/*.test.ts", "test/twice.test.ts"))
     )
+
     fails(narrowedTests, /::error file=test\/clamp\.test\.ts,title=テストファイルを集めなくなった::/)
     assert.match(narrowedTests.output, /::warning file=vitest\.mutation\.config\.ts,title=テストの設定か準備のファイルが変わった::/)
     fails(
@@ -338,6 +356,7 @@ const scriptOnly = async ({ cwd, git }: GitRepo) => {
   git("commit", "-qm", "a")
   git("branch", "-M", "main")
   await mkdir(join(cwd, "scripts"))
+
   for (const file of ["mutation-diff.sh", "mutation-summary.ts", "mutation-report.ts", "mutation-run.ts"]) {
     await copyFile(join(root, "scripts", file), join(cwd, "scripts", file))
   }
@@ -360,11 +379,13 @@ test("SPEC-EXT-005 同じ作業ツリーで動いている判定があれば失�
     const { cwd, git } = repo
     await scriptOnly(repo)
     const lock = join(cwd, ".git/mutation-diff.lock")
+
     const holder = spawn(
       "perl",
       ["-MFcntl=:flock", "-e", 'open(my $f, ">>", $ARGV[0]) or die; flock($f, LOCK_EX) or die; $| = 1; print "locked\\n"; sleep 60', lock],
       { stdio: ["ignore", "pipe", "inherit"] }
     )
+
     try {
       await once(holder.stdout, "data")
       await writeFile(lock, `${holder.pid}\n`)
@@ -374,6 +395,7 @@ test("SPEC-EXT-005 同じ作業ツリーで動いている判定があれば失�
       holder.kill("SIGKILL")
       await exited
     }
+
     const left = await mkdtemp(join(process.env["TMPDIR"] ?? "/tmp", "mutation-base."))
     git("worktree", "add", "--detach", "--quiet", join(left, "tree"), "main")
     await writeFile(lock, `${spawnSync("true").pid}\n${left}\n`)

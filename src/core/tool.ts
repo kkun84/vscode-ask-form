@@ -5,14 +5,18 @@ const inlineRefs = (value: unknown, definitions: Readonly<Record<string, unknown
   if (Array.isArray(value)) {
     return value.map((item) => inlineRefs(item, definitions))
   }
+
   if (value !== null && typeof value === "object") {
     const record = value as Record<string, unknown>
     const ref = record["$ref"]
+
     if (typeof ref === "string") {
       return inlineRefs(definitions[ref.split("/").at(-1) ?? ""], definitions)
     }
+
     return Object.fromEntries(Object.entries(record).map(([key, item]) => [key, inlineRefs(item, definitions)]))
   }
+
   return value
 }
 

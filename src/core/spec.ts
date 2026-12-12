@@ -233,21 +233,34 @@ export const FormSpec = Schema.Struct({
 })
 
 export type TextField = typeof TextField.Type
+
 export type TextListField = typeof TextListField.Type
+
 export type NumberField = typeof NumberField.Type
+
 export type NumberRangeField = typeof NumberRangeField.Type
+
 export type DateField = typeof DateField.Type
+
 export type TimeField = typeof TimeField.Type
+
 export type ChoiceField = typeof ChoiceField.Type
+
 export type SearchChoiceField = typeof SearchChoiceField.Type
+
 export type TreeChoiceField = typeof TreeChoiceField.Type
+
 export interface TreeNode {
   readonly value: string
   readonly label: string
   readonly description?: string
   readonly children?: ReadonlyArray<TreeNode>
 }
+
 export type RankingField = typeof RankingField.Type
+
 export type Field = typeof Field.Type
+
 export type Computed = typeof Computed.Type
+
 export type FormSpec = typeof FormSpec.Type

@@ -11,9 +11,12 @@ export interface GitRepo {
 
 export const withGitRepo = async (prefix: string, body: (repo: GitRepo) => Promise<void>): Promise<void> => {
   const cwd = await mkdtemp(join(tmpdir(), prefix))
+
   const git = (...args: ReadonlyArray<string>) =>
     execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args], { cwd, encoding: "utf8" })
+
   const run = (entry: string, ...args: ReadonlyArray<string>) => spawnSync(process.execPath, [entry, ...args], { cwd, encoding: "utf8" })
+
   try {
     git("init", "-q")
     await body({ cwd, git, run })

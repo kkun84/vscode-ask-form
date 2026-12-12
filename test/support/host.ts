@@ -32,14 +32,19 @@ const harness = (): Harness => {
   const waiting: Array<Waiting> = []
   const asked: Array<Waiting> = []
   let nextId = 1
+
   const ask = (args: Record<string, unknown>) =>
     Effect.callback<ToolResult>((resume) => {
       const compiled = compile(args)
+
       if (Result.isFailure(compiled)) {
         resume(Effect.succeed(textOf(compiled.failure.join("\n"), true)))
+
         return
       }
+
       const replies = new Map<number, unknown>()
+
       const entry: Waiting = {
         form: compiled.success,
         replies,
@@ -58,8 +63,10 @@ const harness = (): Harness => {
           }
         })
       }
+
       waiting.push(entry)
       asked.push(entry)
+
       return Effect.sync(() => {
         if (waiting.includes(entry)) {
           waiting.splice(waiting.indexOf(entry), 1)
@@ -67,16 +74,21 @@ const harness = (): Harness => {
         }
       })
     })
+
   const answer = (args: Record<string, unknown>) =>
     Effect.sync(() => {
       const entry = waiting.find((item) => item.form.key === args["formKey"]) ?? asked.findLast((item) => item.form.key === args["formKey"])
+
       if (entry === undefined) {
         return textOf("expired: このフォームはもう回答を受け付けていません", true)
       }
+
       const id = nextId++
       entry.host.receive({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "form_answer", arguments: args } })
+
       return entry.replies.get(id) as ToolResult
     })
+
   return {
     call: (name, args) => (name === "ask_user_form" ? ask(args) : answer(args)),
     tool: () => Effect.succeed({ inputSchema: formSpecJsonSchema }),

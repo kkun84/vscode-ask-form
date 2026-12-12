@@ -4,8 +4,11 @@ import type { Messages } from "./messages.ts"
 import type { ChoiceField, Computed, Field, FormSpec, NumberRangeField, SearchChoiceField, TreeChoiceField, TreeNode } from "./spec.ts"
 
 export type FieldValue = string | number | ReadonlyArray<string> | readonly [number, number]
+
 export type Values = Readonly<Record<string, FieldValue>>
+
 export type Comments = Readonly<Record<string, string>>
+
 export type ComputedValues = Readonly<Record<string, Value | null>>
 
 export interface CompiledForm {
@@ -21,15 +24,19 @@ export const treeNodes = (nodes: ReadonlyArray<TreeNode>): ReadonlyArray<TreeNod
 
 export const treeAncestors = (nodes: ReadonlyArray<TreeNode>, values: ReadonlyArray<string>): ReadonlyArray<string> => {
   const found: Array<string> = []
+
   const walk = (list: ReadonlyArray<TreeNode>, path: ReadonlyArray<string>): void => {
     for (const node of list) {
       if (values.includes(node.value)) {
         found.push(...path)
       }
+
       walk(node.children ?? [], [...path, node.value])
     }
   }
+
   walk(nodes, [])
+
   return [...new Set(found)]
 }
 
@@ -38,27 +45,33 @@ const selects = (value: FieldValue | undefined, anyOf: ReadonlyArray<string>): b
 
 export const followUpsOf = (spec: FormSpec): ReadonlyMap<string, ReadonlyArray<Field>> => {
   const groups = new Map<string, Array<Field>>()
+
   for (const field of spec.fields) {
     if (field.when !== undefined) {
       groups.set(field.when.field, [...(groups.get(field.when.field) ?? []), field])
     }
   }
+
   return groups
 }
 
 export const displayOrder = (spec: FormSpec): ReadonlyArray<Field> => {
   const followUps = followUpsOf(spec)
   const placed = (field: Field): ReadonlyArray<Field> => [field, ...(followUps.get(field.id) ?? []).flatMap((followUp) => placed(followUp))]
+
   return spec.fields.filter((field) => field.when === undefined).flatMap((field) => placed(field))
 }
 
 export const activeFields = (spec: FormSpec, values: Values): ReadonlyArray<Field> => {
   const shown = new Set<string>()
+
   return displayOrder(spec).filter((field) => {
     const visible = field.when === undefined || (shown.has(field.when.field) && selects(values[field.when.field], field.when.anyOf))
+
     if (visible) {
       shown.add(field.id)
     }
+
     return visible
   })
 }
@@ -77,18 +90,22 @@ export const commentsFor = (spec: FormSpec, values: Values, comments: Comments):
   Object.fromEntries(
     activeFields(spec, values).flatMap((field) => {
       const comment = comments[field.id]?.trim() ?? ""
+
       return comment === "" ? [] : [[field.id, comment]]
     })
   )
 
 const parseExpressions = (spec: FormSpec): ReadonlyMap<string, Expr> => {
   const expressions = new Map<string, Expr>()
+
   for (const item of spec.computed ?? []) {
     const result = parse(item.expression)
+
     if (result.ok) {
       expressions.set(item.id, result.expr)
     }
   }
+
   return expressions
 }
 
@@ -114,9 +131,12 @@ const initialValue = (field: Field): FieldValue | undefined => {
       if (field.default === undefined) {
         return undefined
       }
+
       const [lower = field.min, upper = field.max] = field.default
+
       return [lower, upper]
     }
+
     case "date":
     case "time":
     case "ranking":
@@ -128,6 +148,7 @@ export const initialValues = (spec: FormSpec): Values =>
   Object.fromEntries(
     spec.fields.flatMap((field) => {
       const value = initialValue(field)
+
       return value === undefined ? [] : [[field.id, value]]
     })
   )
@@ -139,25 +160,30 @@ const scopeValue = (field: Field, value: FieldValue | undefined): Value | undefi
   if (value === undefined) {
     return undefined
   }
+
   if (
     ((field.type === "choice" || field.type === "searchChoice" || field.type === "treeChoice") && isMultiple(field)) ||
     field.type === "textList"
   ) {
     return Array.isArray(value) ? value.length : undefined
   }
+
   return Array.isArray(value) ? undefined : (value as Value)
 }
 
 export const computeValues = (form: CompiledForm, values: Values): ComputedValues => {
   const scope = new Map<string, Value | undefined>()
+
   for (const field of activeFields(form.spec, values)) {
     scope.set(field.id, scopeValue(field, values[field.id]))
   }
+
   return Object.fromEntries(
     (form.spec.computed ?? []).map((item) => {
       const expr = form.expressions.get(item.id)
       const value = expr === undefined ? undefined : evaluate(expr, scope as Scope)
       scope.set(item.id, value)
+
       return [item.id, value ?? null]
     })
   )
@@ -167,10 +193,13 @@ const sameValue = (field: Field, a: FieldValue | undefined, b: FieldValue | unde
   if ((field.type === "ranking" || field.type === "numberRange") && Array.isArray(a) && Array.isArray(b)) {
     return a.length === b.length && a.every((value, index) => value === b[index])
   }
+
   if (Array.isArray(a) && Array.isArray(b)) {
     const sortedB = b.toSorted()
+
     return a.length === b.length && a.toSorted().every((value, index) => value === sortedB[index])
   }
+
   return a === b
 }
 
@@ -202,6 +231,7 @@ const describeRange = (field: NumberRangeField, value: FieldValue, m: Messages):
 
 const formatDate = (value: string, locale: string): string => {
   const date = new Date(`${value}T00:00:00Z`)
+
   return Number.isNaN(date.getTime())
     ? value
     : date.toLocaleDateString(locale, { timeZone: "UTC", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" })
@@ -216,6 +246,7 @@ export const describeValue = (field: Field, value: FieldValue | undefined, m: Me
   if (value === undefined) {
     return m.held
   }
+
   switch (field.type) {
     case "text":
       return typeof value === "string" && value !== "" ? value : m.empty
@@ -243,12 +274,15 @@ export const describeComputed = (item: Computed, value: Value | null | undefined
   if (value === null || value === undefined) {
     return "—"
   }
+
   if (typeof value === "number") {
     return affixed(formatNumber(value, item.decimals), item.prefix, item.suffix)
   }
+
   if (typeof value === "boolean") {
     return value ? m.yes : m.no
   }
+
   return affixed(value, item.prefix, item.suffix)
 }
 
@@ -292,9 +326,11 @@ const maxCommentPresets = 8
 
 export const appendPreset = (current: string, preset: string): string => {
   const text = current.trim()
+
   if (text === "") {
     return preset
   }
+
   return /[\u3000-\u30FF\u4E00-\u9FFF\uFF00-\uFFEF]$/u.test(text) ? `${text}${preset}` : `${text} ${preset}`
 }
 
@@ -321,6 +357,7 @@ export const outcomeFor = (form: CompiledForm, action: Action, answer: AnswerInp
       const { values, note } = answer
       const held = heldFields(form.spec, values)
       const comments = commentsFor(form.spec, values, answer.comments ?? {})
+
       return {
         status: "submitted",
         values,
@@ -332,6 +369,7 @@ export const outcomeFor = (form: CompiledForm, action: Action, answer: AnswerInp
         ...(note === undefined ? {} : { note })
       }
     }
+
     case "chat":
       return { status: "answer_in_chat" }
   }
@@ -339,6 +377,7 @@ export const outcomeFor = (form: CompiledForm, action: Action, answer: AnswerInp
 
 export const outcomeText = (outcome: Outcome): string => {
   const json = JSON.stringify(outcome)
+
   switch (outcome.status) {
     case "submitted":
       return `The user submitted the form. Treat fields listed in changedByUser as explicit decisions and the rest of values as accepted recommendations. An empty string in values means the user deliberately left that field blank. comments maps field ids to comments the user wrote on those questions: follow each for its field, over the value if they contradict. Fields listed in held have no value: the user did not answer them, and their comment says why or what to do, for example to decide other requirements first, that the question is unclear, to research before deciding, to let you decide, or that the question does not matter. If it asks to decide other requirements first, settle those and then ask again. If it says the question is unclear, explain it better when you ask again. If it asks you to research, research first and ask again with what you found. If it lets you decide, choose a value and tell the user what you chose and why. If it says the question does not matter, drop it. Otherwise do not assume a value; continue with the work that does not depend on it, and when you need one, ask again with this form tool, starting from heldForm (the original definitions of the held fields) and updating it with what you have learned. If note is present, it is a message the user wrote to go with the answers: follow it over any value it contradicts, and use it when it answers a held field. Continue the task.\n${json}`

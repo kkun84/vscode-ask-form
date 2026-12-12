@@ -10,21 +10,26 @@ const supervised = () => {
   })
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
   const signals: Array<readonly [number, string | number | undefined]> = []
+
   const child = Object.assign(new ChildProcess(), {
     pid: 12345,
     kill: (signal?: string) => {
       signals.push([12345, signal])
+
       return true
     }
   })
+
   const spawn = vi.spyOn(childProcess, "spawn").mockImplementation(() => child)
   vi.spyOn(process, "kill").mockImplementation((pid: number, signal?: string | number) => {
     signals.push([pid, signal])
+
     return true
   })
   onTestFinished(() => {
     child.emit("exit", 0)
   })
+
   return { child, signals, spawn }
 }
 
@@ -38,17 +43,21 @@ for (const exitsOnTerm of [false, true]) {
       vi.advanceTimersByTime(100)
       assert.deepEqual(state.signals, [[-12345, "SIGTERM"]])
       assert.equal(state.spawn.mock.calls[0]?.[2]?.detached, true)
+
       if (exitsOnTerm) {
         state.child.emit("exit", 0)
       }
+
       vi.advanceTimersByTime(1000)
       assert.deepEqual(state.signals, [
         [-12345, "SIGTERM"],
         [-12345, "SIGKILL"]
       ])
+
       if (!exitsOnTerm) {
         state.child.emit("exit", null, "SIGKILL")
       }
+
       assert.equal(await result, 1)
     }
   )

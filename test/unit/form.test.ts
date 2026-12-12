@@ -41,6 +41,7 @@ describe("DES-SPEC-001 設計図の読み取り", () => {
       { value: "a", label: "A" },
       { value: "b", label: "B" }
     ]
+
     assert.ok(
       problems(withFields([{ type: "choice", id: "c", label: "C", options, default: "z" }])).some((p) =>
         p.includes("「z」が選択肢にありません")
@@ -81,6 +82,7 @@ describe("DES-SPEC-001 未知のキーの拒否", () => {
       { value: "a", label: "A", fields: [{ type: "text", id: "t", label: "T" }] },
       { value: "b", label: "B" }
     ]
+
     assert.deepEqual(problems(withFields([{ type: "choice", id: "c", label: "C", options }])), [
       "「fields[0].options[0].fields」は設計図にないキーです。キー「fields」の綴りと置く場所を直すか、消してください"
     ])
@@ -100,13 +102,16 @@ describe("DES-SPEC-001 未知のキーの拒否", () => {
       label: "T",
       nodes: [{ value: "a", label: "A", children: [{ value: "b", label: "B", selected: true }] }]
     }
+
     const choice = { type: "choice", id: "c", label: "C", options: describedOptions("説明") }
+
     const found = problems(
       withFields(
         [tree, choice, { type: "text", id: "x", label: "X", when: { field: "c", anyOf: ["a"], not: true } }],
         [{ id: "s", label: "S", expression: "1", unit: "円" }]
       )
     )
+
     assert.deepEqual(
       found.map((problem) => /^「([^」]+)」/.exec(problem)?.[1]),
       ["fields[0].nodes[0].children[0].selected", "fields[2].when.not", "computed[0].unit"]
@@ -168,10 +173,12 @@ describe("DES-SPEC-001 文字数の目安と上限", () => {
 
   it("DES-SPEC-001 id、選択肢のvalue、default、計算式、単位の上限は広げない", () => {
     const number = { type: "number", id: "n", label: "N", min: 0, max: 1 }
+
     const longValue = [
       { value: "v".repeat(61), label: "A" },
       { value: "b", label: "B" }
     ]
+
     for (const spec of [
       withFields([{ type: "text", id: "a".repeat(41), label: "A" }]),
       withFields([{ type: "text", id: "a", label: "A", default: "d".repeat(501) }]),
@@ -182,6 +189,7 @@ describe("DES-SPEC-001 文字数の目安と上限", () => {
     ]) {
       assert.equal(problems(spec).length, 1)
     }
+
     compiled(withFields([number], [{ id: "x", label: "X", expression: `n${" + 0".repeat(74)}` }]))
   })
 })
@@ -213,10 +221,12 @@ describe("DES-FORM-001 初期値", () => {
       extras: ["sticker"],
       venue: 140000
     })
+
     const options = [
       { value: "a", label: "A" },
       { value: "b", label: "B" }
     ]
+
     assert.deepEqual(
       initialValues(
         compiled(
@@ -244,6 +254,7 @@ describe("DES-FORM-002 計算結果の順序", () => {
       { value: "a", label: "A" },
       { value: "b", label: "B" }
     ]
+
     const form = compiled(
       withFields(
         [{ type: "choice", id: "m", label: "M", options, multiple: true, default: ["a", "b"] }],
@@ -253,6 +264,7 @@ describe("DES-FORM-002 計算結果の順序", () => {
         ]
       )
     )
+
     assert.deepEqual(computeValues(form, initialValues(form.spec)), { count: 2, bad: null })
   })
 })
@@ -275,10 +287,12 @@ describe("DES-FORM-003 差分", () => {
     const values = { ...initialValues(form.spec), price: 2500 }
     const outcome = outcomeFor(form, "submit", { values })
     assert.equal(outcome.status, "submitted")
+
     if (outcome.status === "submitted") {
       assert.deepEqual(outcome.changedByUser, ["price"])
       assert.equal(outcome.computed["profit"], 130000)
     }
+
     assert.deepEqual(outcomeFor(form, "chat", { values }), { status: "answer_in_chat" })
   })
 })
@@ -294,6 +308,7 @@ describe("DES-FORM-004 値の検査", () => {
   it("DES-FORM-004 種類、範囲、選択肢に合わない値を指摘する", () => {
     const form = compiled(eventSpec)
     const base = initialValues(form.spec)
+
     const cases: ReadonlyArray<readonly [Record<string, unknown>, string]> = [
       [{ ...base, name: 1 }, "name"],
       [{ ...base, attendees: 999 }, "attendees"],
@@ -302,6 +317,7 @@ describe("DES-FORM-004 値の検査", () => {
       [{ ...base, extras: ["sticker", "mug"] }, "extras"],
       [{ ...base, stream: true }, "stream"]
     ]
+
     for (const [values, id] of cases) {
       const result = checkValues(form.spec, values)
       assert.ok(Result.isFailure(result), id)
@@ -310,6 +326,7 @@ describe("DES-FORM-004 値の検査", () => {
         id
       )
     }
+
     assert.ok(Result.isFailure(checkValues(form.spec, [])))
   })
 })
@@ -354,9 +371,11 @@ describe("DES-FORM-007 値のない回答", () => {
 
   it("DES-FORM-007 値がなくコメントのある項目をheldに入れ、その設計図をheldFormに入れる", () => {
     const form = compiled(spec)
+
     const answer = Result.getOrThrow(
       checkAnswer(form.spec, { values: { due: "no", memo: "なし" }, held: ["size"], comments: { size: "予算次第" } })
     )
+
     assert.deepEqual(outcomeFor(form, "submit", answer), {
       status: "submitted",
       values: { due: "no", memo: "なし" },
@@ -400,9 +419,11 @@ describe("DES-FORM-009 項目ごとのコメント", () => {
 
   it("DES-FORM-009 前後の空白を除き、空のコメントを捨てて回答に入れる", () => {
     const form = compiled(spec)
+
     const answer = Result.getOrThrow(
       checkAnswer(form.spec, { values: { memo: "なし" }, held: ["size"], comments: { size: " 予算次第 ", memo: "  " } })
     )
+
     assert.deepEqual(answer.comments, { size: "予算次第" })
     const outcome = outcomeFor(form, "submit", answer)
     assert.deepEqual(outcome.status === "submitted" ? outcome.comments : undefined, { size: "予算次第" })

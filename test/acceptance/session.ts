@@ -36,9 +36,11 @@ const launch = (platform: Platform, llm: StubModel, profile: string, log: string
   if (platform === "desktop") {
     return desktopSession(llm, profile, log, query)
   }
+
   if (platform === "ssh") {
     return sshSession(llm, profile, log, query)
   }
+
   return webSession(profile, log, {
     ASK_USER_FORM_E2E_LLM_URL: llm.url,
     ASK_USER_FORM_E2E_QUERY: query,
@@ -55,16 +57,19 @@ export const openSession = async (platform: Platform, results: string, name: str
   const llm = await startStubModel(trigger, askedSpec)
   const profile = await mkdtemp(join(tmpdir(), `ask-user-form-${platform}-`))
   const session = await launch(platform, llm, profile, log)
+
   const close = async (): Promise<void> => {
     await session.close()
     await llm.close()
     await rm(profile, { recursive: true, force: true, maxRetries: 3 })
   }
+
   await driverReady(session, "chat ready")
     .then(() => session.ready?.())
     .catch(async (error: unknown) => {
       await close()
       throw error
     })
+
   return { ...session, llm, close }
 }

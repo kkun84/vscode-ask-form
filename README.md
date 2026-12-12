@@ -485,6 +485,10 @@ V字モデルに沿って、要求から設計までを段階ごとの文書に�
 ### 決まり
 
 - ソースコードにコメントを書きません(`scripts/no-comments.ts`で検査します)。
+- oxlintには、`tools/oxlint/anti-slop/`に写した[anti-slop](https://github.com/dmmulroy/anti-slop)のルールを足しています。写した場所と更新の手順は`AGENTS.md`にあります。次のルールは、このリポジトリの方針と合わないので無効にしています。
+  - `require-safety-comment-for-type-assertion`: 型の表明の前にコメントを求めますが、このリポジトリはコメントを書かない決まりです。
+  - `no-runtime-typeof`、`no-unknown-parameters`、`no-unknown-returns`、`no-unsafe-dictionary-type`: 外から届く値は、`unknown`を受け取って`typeof`で確かめる自前の検査で読みます。設計図の検査(`src/core/validate.ts`)と画面の通信(`src/ui/bridge.ts`)がこれに当たります。これらのルールはその検査自体を指摘し、Schemaのような部品で読むよう求めます。画面と、画面が使う中核は、ARCH-LAYER-002とARCH-LAYER-006で実行時にEffectを使わない決まりなので、EffectのSchemaに置き換えられません。JSON-RPCの`params`やMCPの`structuredContent`のように、中身を決めないオブジェクトを`Record<string, unknown>`で表す所も指摘します。
+  - `no-conditional-empty-object-spread`: 値の無い項目を省く`...(x === undefined ? {} : { x })`を指摘し、文を分けて項目を足すよう求めます。`exactOptionalPropertyTypes`で省く項目に`undefined`を入れられず、文を分けて足すには型の`readonly`を外す必要があります。
 - 依存は少なく保ちます。配布物が使う外部パッケージは`effect`だけです。
 - テストの実行時間と配布物の大きさの上限は`budgets.json`にあります。
 - ミューテーションテストの結果は、失敗にしない指標です。CIはPRで、変更した行の検出できなかったミュータントに警告を付けます。失敗にするのは、変わっていないコードのミュータントを前は検出していたのに検出できなくなった、つまりテストを弱めた変更です。比べる基準を作れない、または使えない時も、確かめられないので失敗にします。何も検出しない新しいテストは警告になります。

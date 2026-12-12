@@ -58,9 +58,11 @@ const agents = (path: string): Json => {
   if (path.includes("/sessions")) {
     return { sessions: [], total_count: 0, page_size: 20, page_number: 1 }
   }
+
   if (path.includes("/swe/models")) {
     return { data: [model] }
   }
+
   return path.includes("/swe/") && !path.includes("/swe/custom-agents") ? {} : { agents: [] }
 }
 
@@ -68,12 +70,15 @@ const models = (path: string): Json => {
   if (path === "/models") {
     return { data: [model] }
   }
+
   if (path === "/models/session") {
     return session()
   }
+
   if (path === "/models/session/intent") {
     return { model: capiModel }
   }
+
   return path.endsWith("/policy") ? { state: "accepted", terms: "" } : model
 }
 
@@ -81,15 +86,19 @@ export const capiReply = (origin: string, path: string): Json => {
   if (path.startsWith("/copilot_internal/")) {
     return path.includes("token") ? token(origin) : {}
   }
+
   if (path === "/meta") {
     return { models: { data: [model] }, auto: { default_tier: "balance", tiers } }
   }
+
   if (path === "/models" || path.startsWith("/models/")) {
     return models(path)
   }
+
   if (path.startsWith("/agents")) {
     return agents(path)
   }
+
   return path === "/skills" || path.startsWith("/search/") || path.startsWith("/embeddings") ? { data: [] } : {}
 }
 

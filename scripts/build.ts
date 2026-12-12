@@ -13,6 +13,7 @@ const template = await readFile(path("src/ui/index.html"), "utf8")
 const html = template.replace("__STYLE__", () => style).replace("__SCRIPT__", () => script)
 
 await mkdir(path("dist"), { recursive: true })
+
 await writeFile(path("dist/form.html"), html)
 
 const define = {
@@ -22,15 +23,20 @@ const define = {
 const node = await bundle({ input: path("src/extension/node/main.ts"), platform: "node", format: "cjs", minify: true, define })
 
 await mkdir(path("dist/node"), { recursive: true })
+
 await writeFile(path("dist/node/extension.cjs"), node.code)
+
 await writeFile(
   path("dist/meta.json"),
   JSON.stringify({ inputs: Object.fromEntries([...ui.modules, ...node.modules].map((id) => [id, {}])) })
 )
 
 const stage = path("out/extension/")
+
 await rm(stage, { recursive: true, force: true })
+
 await mkdir(stage, { recursive: true })
+
 const {
   type: _type,
   scripts: _scripts,
@@ -39,10 +45,12 @@ const {
   packageManager: _pm,
   ...manifest
 } = JSON.parse(await readFile(path("package.json"), "utf8")) as Record<string, unknown>
+
 await writeFile(
   join(stage, "package.json"),
   `${JSON.stringify({ ...manifest, files: ["dist/**", "LICENSE", "CHANGELOG.md"] }, undefined, 2)}\n`
 )
+
 await Promise.all([
   cp(path("dist/node"), join(stage, "dist/node"), { recursive: true }),
   ...["README.md", "LICENSE", "CHANGELOG.md"].map((file) => cp(path(file), join(stage, file)))

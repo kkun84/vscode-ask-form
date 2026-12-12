@@ -19,14 +19,17 @@ export const test = base.extend<object, PlatformOptions & { readonly session: Se
 
 export const attachDiagnostics = async (session: Session, testInfo: TestInfo): Promise<void> => {
   const screenshot = await session.window.screenshot({ timeout: 10_000 }).catch(() => null)
+
   if (screenshot !== null) {
     await testInfo.attach("window", { body: screenshot, contentType: "image/png" })
   }
+
   const text = await session.window
     .locator(".interactive-session")
     .first()
     .innerText({ timeout: 5000 })
     .catch(() => "(no chat text)")
+
   await testInfo.attach("chat", { body: text, contentType: "text/plain" })
   await testInfo.attach("driver-events", { body: (await session.events()).join("\n"), contentType: "text/plain" })
   const { llm } = session

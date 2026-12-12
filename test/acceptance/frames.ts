@@ -7,14 +7,18 @@ export const sleep = (ms: number) =>
 
 export const until = async <T>(probe: () => Promise<T | null | undefined>, message: string, timeoutMs: number): Promise<T> => {
   const deadline = Date.now() + timeoutMs
+
   for (;;) {
     const value = await probe()
+
     if (value !== undefined && value !== null) {
       return value
     }
+
     if (Date.now() > deadline) {
       throw new Error(`timed out: ${message}`)
     }
+
     await sleep(250)
   }
 }
@@ -27,10 +31,12 @@ export const formFrame = (window: Page, previous: ReadonlyArray<Frame> = []): Pr
           .locator("form.card button.primary")
           .count()
           .catch(() => 0)
+
         if (found > 0) {
           return frame
         }
       }
+
       return null
     },
     "the form appears",
@@ -46,6 +52,7 @@ export const settled = async (frame: Frame): Promise<void> => {
       const stable = box === last
       last = box
       await sleep(250)
+
       return stable ? true : undefined
     },
     "the form frame stops moving",

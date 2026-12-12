@@ -18,7 +18,7 @@ updates:
         update-types: ["version-update:semver-major"]
     groups:
       oxc:
-        patterns: [oxlint, oxfmt]
+        patterns: [oxlint, "@oxlint/plugins", oxfmt]
       typescript-and-effect:
         patterns: [typescript, "@effect/tsgo", effect]
 

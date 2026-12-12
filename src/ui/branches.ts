@@ -69,10 +69,13 @@ const outOf = <R>(x: number, option: PlacedOption<R>): string =>
 
 const railShapes = <R>(x: number, lane: PlacedLane<R>, firing: ReadonlyArray<PlacedOption<R>>): ReadonlyArray<Shape> => {
   const last = lane.followUps.at(-1)
+
   if (last === undefined) {
     return []
   }
+
   const top = firing.length === 0 ? lane.anchorY : Math.min(...firing.map((option) => option.y)) + corner
+
   return [
     { kind: "path", lit: false, d: `M ${x} ${top} ${into(x, last)}` },
     ...lane.followUps.slice(0, -1).map((end): Shape => ({ kind: "path", lit: false, d: `M ${x} ${end.y - corner} ${turnRight(x, end)}` })),
@@ -90,30 +93,37 @@ export const branchShapes = <R>(lanes: ReadonlyArray<PlacedLane<R>>, hot?: strin
   const rails: Array<Shape> = []
   const lit: Array<Shape> = []
   const revealing: Array<R> = []
+
   for (const lane of lanes) {
     const x = laneBase + lane.depth * laneStep
+
     const firing = lane.options.filter(
       (option) => option.selected && lane.followUps.some((followUp) => followUp.anyOf.includes(option.value))
     )
+
     rails.push(
       ...railShapes(x, lane, firing),
       ...lane.options.map((option): Shape => ({ kind: "dot", lit: false, filled: firing.includes(option), x: option.x, y: option.y }))
     )
     const target = lane.followUps.find((followUp) => followUp.id === hot)
+
     if (target !== undefined) {
       const sources = firing.filter((option) => target.anyOf.includes(option.value))
       revealing.push(...sources.map((option) => option.ref))
       lit.push(...litShapes(x, target, sources))
     }
   }
+
   return { shapes: [...rails, ...lit], revealing }
 }
 
 const svgElement = (tag: string, attributes: Readonly<Record<string, string | number>>): SVGElement => {
   const element = document.createElementNS("http://www.w3.org/2000/svg", tag)
+
   for (const [name, value] of Object.entries(attributes)) {
     element.setAttribute(name, String(value))
   }
+
   return element
 }
 
@@ -131,18 +141,22 @@ const visibleIn = (row: HTMLElement): { readonly top: number; readonly bottom: n
   if (row.getClientRects().length === 0) {
     return undefined
   }
+
   const scroller = row.closest<HTMLElement>(".options.search")
+
   return scroller === null ? { top: -Infinity, bottom: Infinity } : scroller.getBoundingClientRect()
 }
 
 const middle = (element: Element): number => {
   const rect = element.getBoundingClientRect()
+
   return rect.top + rect.height / 2
 }
 
 const place = (container: HTMLElement, lanes: ReadonlyArray<BranchLane>): ReadonlyArray<PlacedLane<BranchOption>> => {
   const box = container.getBoundingClientRect()
   const left = (element: Element): number => element.getBoundingClientRect().left - box.left
+
   return lanes.map((lane) => ({
     depth: lane.depth,
     anchorY: middle(lane.anchor) - box.top,
@@ -151,10 +165,13 @@ const place = (container: HTMLElement, lanes: ReadonlyArray<BranchLane>): Readon
       const y = middle(option.control)
       const inView = view !== undefined && y >= view.top && y <= view.bottom
       const picked = option.row.closest(".search-choice")?.querySelector(".picked")
+
       if (!inView && !(option.selected && picked !== null && picked !== undefined)) {
         return []
       }
+
       const panel = option.row.closest(".q-group") ?? option.row
+
       return [
         {
           value: option.value,
@@ -181,15 +198,19 @@ export const drawBranches = (
   hot: string | undefined
 ): void => {
   const { shapes, revealing } = branchShapes(place(container, lanes), hot)
+
   for (const element of container.querySelectorAll(".hot, .revealing")) {
     element.classList.remove("hot", "revealing")
   }
+
   for (const option of revealing) {
     option.row.classList.add("revealing")
   }
+
   for (const lane of lanes) {
     lane.followUps.find((followUp) => followUp.id === hot)?.card.classList.add("hot")
   }
+
   canvas.replaceChildren(...shapes.map((shape) => shapeElement(shape)))
   canvas.classList.toggle("dimmed", revealing.length > 0)
 }
