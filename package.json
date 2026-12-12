@@ -47,7 +47,7 @@
     "test:mutation": "node scripts/timed.ts mutation vitest run --project mutation"
   },
   "dependencies": {
-    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/core": "0.1.0-beta.24",
     "@ui-sdk/web": "0.1.0-beta.13",
     "effect": "4.2.0"
   },
